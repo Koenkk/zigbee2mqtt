@@ -4,6 +4,7 @@ allowBuilds:
     "@serialport/bindings-cpp": true
     esbuild: true
     unix-dgram: true
+    "zigbee-herdsman@https://codeload.github.com/tomwilkie/zigbee-herdsman/tar.gz/29e6d951b8334ed8053060ba5a4069714bf69404": true
 
 minimumReleaseAgeExclude:
     - zigbee-herdsman
