@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  zigbee-herdsman: 11.4.3
-
 importers:
 
   .:
@@ -60,8 +57,8 @@ importers:
         specifier: ^8.23.4
         version: 8.23.4
       zigbee-herdsman:
-        specifier: 11.4.3
-        version: 11.4.3(supports-color@7.2.0)
+        specifier: github:tomwilkie/zigbee-herdsman#13d81f6db9706f5584943551ed462bb6ff7ca092
+        version: https://codeload.github.com/tomwilkie/zigbee-herdsman/tar.gz/13d81f6db9706f5584943551ed462bb6ff7ca092(supports-color@7.2.0)
       zigbee-herdsman-converters:
         specifier: 26.149.0
         version: 26.149.0(supports-color@7.2.0)
@@ -1322,6 +1319,11 @@ packages:
     resolution: {integrity: sha512-flI4SGJ19IT5Bf69h7Pf2ES0hKz+82JdhS/MW9euYbifVXWjLIjAPNK8ShvhRdc2vhaxx0yR0Sf3+J8vStVLLg==}
     engines: {node: ^22.2.0 || ^24 || ^26.13}
 
+  zigbee-herdsman@https://codeload.github.com/tomwilkie/zigbee-herdsman/tar.gz/13d81f6db9706f5584943551ed462bb6ff7ca092:
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/tomwilkie/zigbee-herdsman/tar.gz/13d81f6db9706f5584943551ed462bb6ff7ca092}
+    version: 11.4.3
+    engines: {node: ^22.2.0 || ^24 || ^26.13}
+
   zigbee-on-host@0.3.4:
     resolution: {integrity: sha512-TLE8LsnBCrh6Rjzt8qRv5OLxBCqunIa7nNVyQNVkkQbAPMcy5CQj9LsINuffYka2q8T0C3ownAOwh7V9yxQ4aA==}
     engines: {node: '>=22.12.0'}
@@ -2340,6 +2342,20 @@ snapshots:
       - supports-color
 
   zigbee-herdsman@11.4.3(supports-color@7.2.0):
+    dependencies:
+      '@date-fns/tz': 1.5.0
+      '@serialport/bindings-cpp': 13.0.1(supports-color@7.2.0)
+      '@serialport/parser-delimiter': 13.0.0
+      '@serialport/stream': 13.0.0(supports-color@7.2.0)
+      bonjour-service: 1.4.4
+      debounce: 4.0.0
+      fast-deep-equal: 3.1.5
+      slip: 1.0.2
+      zigbee-on-host: 0.3.4
+    transitivePeerDependencies:
+      - supports-color
+
+  zigbee-herdsman@https://codeload.github.com/tomwilkie/zigbee-herdsman/tar.gz/13d81f6db9706f5584943551ed462bb6ff7ca092(supports-color@7.2.0):
     dependencies:
       '@date-fns/tz': 1.5.0
       '@serialport/bindings-cpp': 13.0.1(supports-color@7.2.0)

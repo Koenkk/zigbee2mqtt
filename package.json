@@ -58,7 +58,7 @@
         "winston-syslog": "^2.7.1",
         "winston-transport": "^4.9.0",
         "ws": "^8.23.4",
-        "zigbee-herdsman": "11.4.3",
+        "zigbee-herdsman": "github:tomwilkie/zigbee-herdsman#13d81f6db9706f5584943551ed462bb6ff7ca092",
         "zigbee-herdsman-converters": "26.149.0",
         "zigbee2mqtt-frontend": "0.9.21",
         "zigbee2mqtt-windfront": "2.16.0"

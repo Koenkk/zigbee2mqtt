@@ -5,6 +5,7 @@ allowBuilds:
     "@serialport/bindings-cpp": true
     esbuild: true
     unix-dgram: true
+    "zigbee-herdsman@https://codeload.github.com/tomwilkie/zigbee-herdsman/tar.gz/13d81f6db9706f5584943551ed462bb6ff7ca092": true
 
 minimumReleaseAgeExclude:
     - zigbee-herdsman
@@ -12,6 +13,3 @@ minimumReleaseAgeExclude:
     - zigbee2mqtt-windfront
     - zigbee2mqtt-frontend
     - zigbee-on-host
-
-overrides:
-    zigbee-herdsman: "$zigbee-herdsman"
