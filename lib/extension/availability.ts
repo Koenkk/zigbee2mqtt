@@ -311,30 +311,34 @@ export default class Availability extends Extension {
                         }
 
                         // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
-                        const converter = device.definition!.toZigbee.find((c) => !c.key || c.key.find((k) => item.keys.includes(k)));
+                        const converters = device.definition!.toZigbee.filter((c) => !c.key || c.key.find((k) => item.keys.includes(k)));
                         const options: KeyValue = device.options;
                         const state = this.state.get(device);
-                        const meta: zhc.Tz.Meta = {
-                            message: this.state.get(device),
-                            // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
-                            mapped: device.definition!,
-                            endpoint_name: undefined,
-                            options,
-                            state,
-                            device: device.zh,
-                            /* v8 ignore next */
-                            publish: (payload: KeyValue) => this.publishEntityState(device, payload),
-                        };
+                        for (const converter of converters) {
+                            const endpoints = converter.endpoints ?? ["default"];
+                            for (const e of endpoints) {
+                                const meta: zhc.Tz.Meta = {
+                                    message: this.state.get(device),
+                                    // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
+                                    mapped: device.definition!,
+                                    endpoint_name: e !== "default" ? e : undefined,
+                                    options,
+                                    state,
+                                    device: device.zh,
+                                    /* v8 ignore next */
+                                    publish: (payload: KeyValue) => this.publishEntityState(device, payload),
+                                };
 
-                        try {
-                            const endpoint = device.endpoint();
-                            assert(endpoint);
-                            await converter?.convertGet?.(endpoint, item.keys[0], meta);
-                        } catch (error) {
-                            logger.error(`Failed to read state of '${device.name}' after reconnect (${(error as Error).message})`);
+                                try {
+                                    const endpoint = device.endpoint(e);
+                                    assert(endpoint);
+                                    await converter?.convertGet?.(endpoint, item.keys[0], meta);
+                                } catch (error) {
+                                    logger.error(`Failed to read state of '${device.name}' after reconnect (${(error as Error).message})`);
+                                }
+                            }
+                            await utils.sleep(500);
                         }
-
-                        await utils.sleep(500);
                     }
                 }, utils.seconds(2)),
             );
