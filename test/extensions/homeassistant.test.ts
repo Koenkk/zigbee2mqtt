@@ -471,6 +471,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Element classic (A19)",
                 model_id: "E11-G13",
                 name: "bulb_enddevice",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             name: null,
@@ -531,6 +532,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -559,6 +561,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -586,6 +589,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -614,6 +618,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -643,6 +648,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -665,6 +671,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Smart wall switch (no neutral, double rocker)",
                 model_id: "QBKG03LM",
                 name: "wall_switch_double",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             name: "Left",
@@ -692,6 +699,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Smart wall switch (no neutral, double rocker)",
                 model_id: "QBKG03LM",
                 name: "wall_switch_double",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             name: "Right",
@@ -724,6 +732,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
                 model_id: "LED1545G12",
                 name: "bulb",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             effect: true,
@@ -750,6 +759,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Wireless mini switch",
                 model_id: "WXKG11LM",
                 name: "button",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             event_types: ["single", "double", "triple", "quadruple", "hold", "release"],
@@ -825,6 +835,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -843,6 +854,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor_renamed",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -896,6 +908,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -923,6 +936,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -950,6 +964,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -1034,6 +1049,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "custom model",
                 model_id: "custom id",
                 manufacturer: "Not from Aqara",
@@ -1080,6 +1096,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "Weather Sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -1108,6 +1125,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "Weather Sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -1151,6 +1169,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Smart wall switch (no neutral, single rocker)",
                 model_id: "QBKG04LM",
                 name: "my_switch",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             name: "my_light_name_override",
@@ -1168,6 +1187,9 @@ describe("Extension: HomeAssistant", () => {
             retain: true,
             qos: 1,
         });
+        expect(mockLogger.warning).toHaveBeenCalledWith(
+            "Overriding the Home Assistant type of 'my_switch' from switch to light is deprecated and will be removed in a future release, use 'Show as' in Home Assistant instead",
+        );
     });
 
     it("Shouldnt discover devices when homeassistant null is set in device options", async () => {
@@ -1225,6 +1247,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45548"],
                 name: "fan",
+                sw_version: version,
                 model: "Universal wink enabled white ceiling fan premier remote control",
                 model_id: "99432",
                 manufacturer: "Hampton Bay",
@@ -1237,6 +1260,66 @@ describe("Extension: HomeAssistant", () => {
             retain: true,
             qos: 1,
         });
+    });
+
+    it("Should discover fan on a non-first endpoint", () => {
+        const fanExpose = new zhc.Fan().withState().withModes(["off", "low", "medium", "high", "auto"]).withEndpoint("2");
+        const stateFeature = fanExpose.features.find((f) => f.name === "state");
+        const modeFeature = fanExpose.features.find((f) => f.name === "mode");
+        const device = {
+            definition: {},
+            isDevice: (): boolean => true,
+            isGroup: (): boolean => false,
+            endpoint: () => undefined,
+            options: {},
+            exposes: (): zhc.Expose[] => [fanExpose],
+            zh: {endpoints: []},
+        } as Device;
+
+        // @ts-expect-error private
+        const configs = extension.getConfigs(device);
+        const fan = configs.find((c) => c.type === "fan");
+        expect(fan).toBeDefined();
+
+        // The fan must be scoped to its endpoint instead of pretending to live on endpoint 1.
+        expect(fan!.object_id).toStrictEqual("fan_2");
+        expect(fan!.discovery_payload.name).toStrictEqual("2");
+        expect(fan!.discovery_payload.command_topic_prefix).toStrictEqual("2");
+        expect(fan!.discovery_payload.percentage_command_topic).toStrictEqual(modeFeature?.property);
+        expect(fan!.discovery_payload.preset_mode_command_topic).toStrictEqual(modeFeature?.property);
+        expect(fan!.discovery_payload.command_topic_postfix).toStrictEqual(stateFeature?.property);
+        expect(fan!.discovery_payload.state_value_template).toStrictEqual(
+            `{% if "${stateFeature?.property}" in value_json %}{{ value_json["${stateFeature?.property}"] }}{% endif %}`,
+        );
+    });
+
+    it("Should discover speed-controlled fan on a non-first endpoint", () => {
+        const fanExpose = new zhc.Fan().withState().withSpeed(1, 254).withEndpoint("3");
+        const stateFeature = fanExpose.features.find((f) => f.name === "state");
+        const speedFeature = fanExpose.features.find((f) => f.name === "speed");
+        const device = {
+            definition: {},
+            isDevice: (): boolean => true,
+            isGroup: (): boolean => false,
+            endpoint: () => undefined,
+            options: {},
+            exposes: (): zhc.Expose[] => [fanExpose],
+            zh: {endpoints: []},
+        } as Device;
+
+        // @ts-expect-error private
+        const configs = extension.getConfigs(device);
+        const fan = configs.find((c) => c.type === "fan");
+        expect(fan).toBeDefined();
+
+        expect(fan!.object_id).toStrictEqual("fan_3");
+        expect(fan!.discovery_payload.name).toStrictEqual("3");
+        expect(fan!.discovery_payload.command_topic_prefix).toStrictEqual("3");
+        expect(fan!.discovery_payload.percentage_command_topic).toStrictEqual(speedFeature?.property);
+        expect(fan!.discovery_payload.command_topic_postfix).toStrictEqual(stateFeature?.property);
+        expect(fan!.discovery_payload.state_value_template).toStrictEqual(
+            `{% if "${stateFeature?.property}" in value_json %}{{ value_json["${stateFeature?.property}"] }}{% endif %}`,
+        );
     });
 
     it("Should discover siren (HS2WD-E)", () => {
@@ -1264,6 +1347,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45549"],
                 name: "siren",
+                sw_version: version,
                 model: "Smart siren",
                 model_id: "HS2WD-E",
                 manufacturer: "Heiman",
@@ -1297,6 +1381,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x00124b00cfcf3298"],
                 name: "fanbee",
+                sw_version: version,
                 model: "Fan with valve",
                 model_id: "FanBee",
                 manufacturer: "Lorenz Brun",
@@ -1334,6 +1419,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Radiator valve with thermostat",
                 model_id: "TS0601_thermostat",
                 name: "TS0601_thermostat",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             preset_mode_command_topic: "zigbee2mqtt/TS0601_thermostat/set/preset",
@@ -1379,6 +1465,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Smart heating thermostat",
                 model_id: "1TST-EU",
                 name: "thermostat",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             entity_category: "diagnostic",
@@ -1415,6 +1502,7 @@ describe("Extension: HomeAssistant", () => {
                 model_id: "BTH-RA",
                 name: "bosch_radiator",
                 sw_version: "3.05.09",
+                hw_version: "1",
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             icon: "mdi:radiator",
@@ -1450,6 +1538,7 @@ describe("Extension: HomeAssistant", () => {
                 model_id: "BTH-RA",
                 name: "bosch_radiator",
                 sw_version: "3.05.09",
+                hw_version: "1",
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             max_temp: "30",
@@ -1493,6 +1582,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Automatically generated definition",
                 model_id: "notSupportedModelID",
                 name: "0x0017880104e45518",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             device_class: "temperature",
@@ -1533,6 +1623,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Automatically generated definition",
                 model_id: "notSupportedModelID",
                 name: "0x0017880104e45518",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             name: "my_number_name",
@@ -1594,6 +1685,7 @@ describe("Extension: HomeAssistant", () => {
                 model_id: "BTH-RA",
                 name: "bosch_radiator",
                 sw_version: "3.05.09",
+                hw_version: "1",
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             max_temp: "30",
@@ -1664,6 +1756,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Room thermostat II 230V",
                 model_id: "BTH-RM230Z",
                 name: "bosch_rm230z",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             max_temp: "30",
@@ -1707,6 +1800,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Room thermostat II 230V",
                 model_id: "BTH-RM230Z",
                 name: "bosch_rm230z",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             device_class: "temperature",
@@ -1785,6 +1879,36 @@ describe("Extension: HomeAssistant", () => {
         expect(climate!.discovery_payload).not.toHaveProperty("temperature_high_command_topic");
     });
 
+    it("Should map emergency_heating to heat for climate", () => {
+        const climateExpose = new zhc.Climate()
+            .withSetpoint("occupied_heating_setpoint", 5, 32, 0.5)
+            .withLocalTemperature()
+            .withSystemMode(["off", "auto", "heat", "emergency_heating"])
+            .withEndpoint("water");
+        const device = {
+            definition: {},
+            isDevice: (): boolean => true,
+            isGroup: (): boolean => false,
+            endpoint: () => undefined,
+            options: {},
+            exposes: (): zhc.Expose[] => [climateExpose],
+            zh: {endpoints: []},
+        } as Device;
+
+        // @ts-expect-error private
+        const configs = extension.getConfigs(device);
+        const climate = configs.find((c) => c.type === "climate" && c.object_id === "climate_water");
+        expect(climate).toBeDefined();
+        expect(climate!.discovery_payload.modes).toStrictEqual(["off", "auto", "heat"]);
+        expect(climate!.discovery_payload.mode_state_template).toStrictEqual(
+            `{% if "system_mode_water" in value_json %}{% set mode = value_json["system_mode_water"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}{% endif %}`,
+        );
+        // Expose itself is untouched so other consumers (e.g. frontend) can still use emergency_heating
+        expect(climateExpose.features.find((f) => f.name === "system_mode")).toMatchObject({
+            values: ["off", "auto", "heat", "emergency_heating"],
+        });
+    });
+
     it("Should discover devices with cover_position", () => {
         let payload;
 
@@ -1807,6 +1931,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45551"],
                 name: "smart vent",
+                sw_version: version,
                 model: "Smart vent",
                 model_id: "SV01",
                 manufacturer: "Keen Home",
@@ -1829,6 +1954,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "zigfred plus smart in-wall switch",
                 model_id: "ZFP-1A-CH",
                 name: "zigfred_plus",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             name: "L6",
@@ -1873,6 +1999,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Dual smart curtain switch",
                 model_id: "TS130F_GIRIER_DUAL",
                 name: "0xa4c138018cf95021",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             name: "Left",
@@ -1906,6 +2033,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Dual smart curtain switch",
                 model_id: "TS130F_GIRIER_DUAL",
                 name: "0xa4c138018cf95021",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             name: "Right",
@@ -2074,6 +2202,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -2241,6 +2370,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -2408,6 +2538,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -2478,6 +2609,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor_renamed",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -2505,6 +2637,7 @@ describe("Extension: HomeAssistant", () => {
                 device: {
                     identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                     name: "weather_sensor_renamed",
+                    sw_version: version,
                     model: "Temperature and humidity sensor",
                     model_id: "WSDCGQ11LM",
                     manufacturer: "Aqara",
@@ -2612,6 +2745,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor_renamed",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -2636,6 +2770,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
                 model_id: "LED1545G12",
                 name: "bulb",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             device_class: "firmware",
@@ -2679,6 +2814,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45520"],
                 name: "button",
+                sw_version: version,
                 model: "Wireless mini switch",
                 model_id: "WXKG11LM",
                 manufacturer: "Aqara",
@@ -2790,6 +2926,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Wireless mini switch",
                 model_id: "WXKG11LM",
                 name: "button",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             event_types: ["single", "double", "triple", "quadruple", "hold", "release"],
@@ -2823,6 +2960,49 @@ describe("Extension: HomeAssistant", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/U202DST600ZB/l2", stringify({state: "ON", brightness: 20}), {});
         // `l1` has no attributes in this payload, so nothing is republished for it.
         expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/U202DST600ZB/l1", expect.any(String), expect.any(Object));
+    });
+
+    it("Should not republish a light_type select as an endpoint light state", async () => {
+        const entity = getZ2MEntity(devices.bulb);
+        assert(entity.isDevice());
+        const definition = entity.definition;
+        assert(definition);
+        const originalExposes = definition.exposes;
+        const lightType = new zhc.Enum("light_type", zhc.access.STATE_SET, ["led", "incandescent", "halogen"]);
+        definition.exposes = (device, options) => {
+            const exposes = typeof originalExposes === "function" ? originalExposes(device, options) : originalExposes;
+            return [...exposes, lightType];
+        };
+
+        try {
+            await resetExtension();
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+                "homeassistant/select/0x000b57fffec6a5b2/light_type/config",
+                expect.any(String),
+                expect.any(Object),
+            );
+
+            mockMQTTPublishAsync.mockClear();
+            await extension.onPublishEntityState({
+                entity,
+                message: {state: "OFF", brightness: 254, light_type: "led", linkquality: 255},
+                payload: {light_type: "led"},
+            });
+
+            expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/bulb/type", expect.any(String), expect.any(Object));
+
+            // Multi-endpoint covers still republish onto the endpoint topic.
+            const cover = getZ2MEntity(devices.TS130F_DUAL_COVER_SWITCH);
+            mockMQTTPublishAsync.mockClear();
+            await extension.onPublishEntityState({
+                entity: cover,
+                message: {state_left: "OPEN", position_left: 20},
+                payload: {position_left: 20},
+            });
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/0xa4c138018cf95021/left", stringify({state: "OPEN", position: 20}), {});
+        } finally {
+            definition.exposes = originalExposes;
+        }
     });
 
     it("Shouldnt crash in onPublishEntityState on group publish", async () => {
@@ -3109,6 +3289,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
                 model_id: "LED1545G12",
                 name: "bulb",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             effect: true,
@@ -3148,6 +3329,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "TRADFRI bulb E26/E27, white spectrum, globe, opal, 980 lm",
                 model_id: "LED1545G12",
                 name: "bulb",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             enabled_by_default: false,
@@ -3194,6 +3376,7 @@ describe("Extension: HomeAssistant", () => {
             device: {
                 identifiers: ["zigbee2mqtt_0x0017880104e45522"],
                 name: "weather_sensor",
+                sw_version: version,
                 model: "Temperature and humidity sensor",
                 model_id: "WSDCGQ11LM",
                 manufacturer: "Aqara",
@@ -3558,6 +3741,7 @@ describe("Extension: HomeAssistant", () => {
                 model: "Light/shutter control unit II",
                 model_id: "BMCT-SLZ",
                 name: "0x18fc26000000cafe",
+                sw_version: version,
                 via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
             },
             entity_category: "config",

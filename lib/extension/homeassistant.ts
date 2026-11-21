@@ -263,8 +263,16 @@ const NUMERIC_DISCOVERY_LOOKUP: {[s: string]: KeyValue} = {
     power: {device_class: "power", state_class: "measurement"},
     power_phase_b: {device_class: "power", state_class: "measurement"},
     power_phase_c: {device_class: "power", state_class: "measurement"},
+    power_apparent: {device_class: "apparent_power", state_class: "measurement"},
+    power_apparent_phase_b: {device_class: "apparent_power", state_class: "measurement"},
+    power_apparent_phase_c: {device_class: "apparent_power", state_class: "measurement"},
     power_factor: {device_class: "power_factor", enabled_by_default: false, entity_category: "diagnostic", state_class: "measurement"},
+    power_factor_phase_b: {device_class: "power_factor", state_class: "measurement"},
+    power_factor_phase_c: {device_class: "power_factor", state_class: "measurement"},
     power_outage_count: {icon: "mdi:counter", enabled_by_default: false, state_class: "measurement"},
+    power_reactive: {state_class: "measurement"},
+    power_reactive_phase_b: {state_class: "measurement"},
+    power_reactive_phase_c: {state_class: "measurement"},
     precipitation: {device_class: "precipitation", icon: "mdi:weather-rainy", state_class: "total_increasing"},
     precision: {entity_category: "config", icon: "mdi:decimal-comma-increase"},
     pressure: {device_class: "atmospheric_pressure", state_class: "measurement"},
@@ -775,6 +783,16 @@ export class HomeAssistant extends Extension {
                     discoveryEntry.discovery_payload.mode_state_topic = true;
                     discoveryEntry.discovery_payload.mode_state_template = stateValueTemplate(mode.property);
                     discoveryEntry.discovery_payload.modes = mode.values;
+                    if (mode.values.includes("emergency_heating")) {
+                        // 'emergency_heating' (e.g. Hive SLR boost) is not a valid Home Assistant HVAC mode,
+                        // reporting it would make Home Assistant reject every state update. Report it as 'heat'
+                        // and don't offer it as a mode; it can still be set via MQTT or the frontend.
+                        discoveryEntry.discovery_payload.mode_state_template = stateValueTemplate(
+                            mode.property,
+                            `{% set mode = value_json["${mode.property}"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}`,
+                        );
+                        discoveryEntry.discovery_payload.modes = mode.values.filter((v) => v !== "emergency_heating");
+                    }
                     discoveryEntry.discovery_payload.mode_command_topic = true;
                 }
 
@@ -1062,12 +1080,14 @@ export class HomeAssistant extends Extension {
                 break;
             }
             case "fan": {
-                assert(!endpointName, "Endpoint not supported for fan type");
+                const state = (firstExpose as zhc.Fan).features.filter(isBinaryExpose).find((e) => e.name === "state");
+                const stateProperty = state?.property ?? "state";
                 const discoveryEntry: DiscoveryEntry = {
                     type: "fan",
-                    object_id: "fan",
+                    object_id: endpointName ? `fan_${endpointName}` : "fan",
                     discovery_payload: {
-                        name: null,
+                        name: endpointName ? utils.capitalize(endpointName) : null,
+                        command_topic_prefix: endpointName,
                         state_topic: true,
                         command_topic: true,
                     },
@@ -1117,7 +1137,7 @@ export class HomeAssistant extends Extension {
                     const presetList = presets.map((s) => `'${s}'`).join(", ");
 
                     discoveryEntry.discovery_payload.percentage_state_topic = true;
-                    discoveryEntry.discovery_payload.percentage_command_topic = "fan_mode";
+                    discoveryEntry.discovery_payload.percentage_command_topic = endpointName ? modeEmulatedSpeed.property : "fan_mode";
                     discoveryEntry.discovery_payload.percentage_value_template = stateValueTemplate(
                         modeEmulatedSpeed.property,
                         `{{ {${percentValues}}[value_json["${modeEmulatedSpeed.property}"]] | default('None') }}`,
@@ -1127,7 +1147,7 @@ export class HomeAssistant extends Extension {
                     discoveryEntry.discovery_payload.speed_range_max = speeds.length - 1;
                     assert(presets.length !== 0);
                     discoveryEntry.discovery_payload.preset_mode_state_topic = true;
-                    discoveryEntry.discovery_payload.preset_mode_command_topic = "fan_mode";
+                    discoveryEntry.discovery_payload.preset_mode_command_topic = endpointName ? modeEmulatedSpeed.property : "fan_mode";
                     discoveryEntry.discovery_payload.preset_mode_value_template = stateValueTemplate(
                         modeEmulatedSpeed.property,
                         `{{ value_json["${modeEmulatedSpeed.property}"] if value_json["${modeEmulatedSpeed.property}"] in [${presetList}] else 'None' }}`,
@@ -1135,21 +1155,21 @@ export class HomeAssistant extends Extension {
                     discoveryEntry.discovery_payload.preset_modes = presets;
 
                     // Emulate state based on mode
-                    discoveryEntry.discovery_payload.state_value_template = stateValueTemplate("fan_state");
-                    discoveryEntry.discovery_payload.command_topic_postfix = "fan_state";
+                    discoveryEntry.discovery_payload.state_value_template = stateValueTemplate(endpointName ? stateProperty : "fan_state");
+                    discoveryEntry.discovery_payload.command_topic_postfix = endpointName ? stateProperty : "fan_state";
                     /* v8 ignore start */
                 } else if (nativeSpeed) {
                     /* v8 ignore stop */
                     discoveryEntry.discovery_payload.percentage_state_topic = true;
-                    discoveryEntry.discovery_payload.percentage_command_topic = "speed";
+                    discoveryEntry.discovery_payload.percentage_command_topic = endpointName ? nativeSpeed.property : "speed";
                     discoveryEntry.discovery_payload.percentage_value_template = stateValueTemplate(nativeSpeed.property);
                     discoveryEntry.discovery_payload.percentage_command_template = `{{ value | default('') }}`;
                     discoveryEntry.discovery_payload.speed_range_min = nativeSpeed.value_min;
                     discoveryEntry.discovery_payload.speed_range_max = nativeSpeed.value_max;
 
                     // Speed-controlled fans generally have an onOff cluster, use that for state
-                    discoveryEntry.discovery_payload.state_value_template = stateValueTemplate("state");
-                    discoveryEntry.discovery_payload.command_topic_postfix = "state";
+                    discoveryEntry.discovery_payload.state_value_template = stateValueTemplate(endpointName ? stateProperty : "state");
+                    discoveryEntry.discovery_payload.command_topic_postfix = endpointName ? stateProperty : "state";
                 }
 
                 discoveryEntries.push(discoveryEntry);
@@ -1553,9 +1573,11 @@ export class HomeAssistant extends Extension {
                 }
                 /* v8 ignore stop */
 
+                const component = topicMatch[1];
                 const objectID = topicMatch[3];
-                const lightMatch = /^light_(.*)/.exec(objectID);
-                const coverMatch = /^cover_(.*)/.exec(objectID);
+                // Only endpoint lights/covers (`light_l1`, `cover_left`, ...). A `light_type` select shares the prefix.
+                const lightMatch = component === "light" ? /^light_(.*)/.exec(objectID) : null;
+                const coverMatch = component === "cover" ? /^cover_(.*)/.exec(objectID) : null;
 
                 const match = lightMatch || coverMatch;
 
@@ -1752,6 +1774,13 @@ export class HomeAssistant extends Extension {
             for (const config of configs) {
                 const configOverride = s[config.object_id];
                 if (configOverride) {
+                    if (config.type === "switch" && configOverride.type === "light") {
+                        logger.warning(
+                            `Overriding the Home Assistant type of '${entity.name}' from switch to light is deprecated and will be removed ` +
+                                "in a future release, use 'Show as' in Home Assistant instead",
+                        );
+                    }
+
                     config.object_id = configOverride.object_id || config.object_id;
                     config.type = configOverride.type || config.type;
                 }
@@ -2177,8 +2206,13 @@ export class HomeAssistant extends Extension {
             payload.model = entity.definition.description;
             payload.model_id = entity.definition.model;
             payload.manufacturer = entity.definition.vendor;
-            payload.sw_version = entity.zh.softwareBuildID;
-            payload.hw_version = entity.zh.hardwareVersion;
+            if (entity.zh.softwareBuildID != null) {
+                payload.sw_version = entity.zh.softwareBuildID;
+            }
+
+            if (entity.zh.hardwareVersion != null) {
+                payload.hw_version = String(entity.zh.hardwareVersion);
+            }
             payload.configuration_url = `${url}/#/device/${urlEntityPostfix}${entity.ieeeAddr}/info`;
         } else if (entity.isGroup()) {
             payload.model = "Group";

@@ -292,6 +292,7 @@ describe("Extension: Bridge", () => {
                         package: "zigbee2mqtt-windfront",
                         port: 8080,
                         base_url: "/",
+                        websocket_ping_interval: 30,
                     },
                     map_options: {
                         graphviz: {
@@ -3021,6 +3022,17 @@ describe("Extension: Bridge", () => {
         );
     });
 
+    it("Should not allow permit join with a non-numeric time", async () => {
+        mockMQTTEvents.message("zigbee2mqtt/bridge/request/permit_join", stringify({time: "abc"}));
+        await flushPromises();
+        expect(mockZHController.permitJoin).toHaveBeenCalledTimes(0);
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+            "zigbee2mqtt/bridge/response/permit_join",
+            stringify({data: {}, status: "error", error: "Invalid payload"}),
+            {},
+        );
+    });
+
     it("Should republish bridge info when permit join changes", async () => {
         mockMQTTPublishAsync.mockClear();
         await mockZHEvents.permitJoinChanged({permitted: false, timeout: 10});
@@ -3841,6 +3853,17 @@ describe("Extension: Bridge", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
             "zigbee2mqtt/bridge/response/group/add",
             stringify({data: {}, status: "error", error: "Invalid payload"}),
+            {},
+        );
+    });
+
+    it("Should throw error when add with a non-numeric group id", async () => {
+        mockMQTTPublishAsync.mockClear();
+        mockMQTTEvents.message("zigbee2mqtt/bridge/request/group/add", stringify({friendly_name: "group_broken", id: "abc"}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+            "zigbee2mqtt/bridge/response/group/add",
+            stringify({data: {}, status: "error", error: "Group ID must be a number"}),
             {},
         );
     });
