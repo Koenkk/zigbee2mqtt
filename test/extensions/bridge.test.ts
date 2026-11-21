@@ -1047,6 +1047,62 @@ describe("Extension: Bridge", () => {
                         description: "Automatically generated definition",
                         exposes: [
                             {
+                                access: 5,
+                                description: "Analog Input my_sensor_name on endpoint 1",
+                                endpoint: "1",
+                                homeassistant: {name: "my_sensor_name"},
+                                label: "my_sensor_name",
+                                name: "analog_in_temperature",
+                                property: "analog_in_temperature_1",
+                                type: "numeric",
+                                unit: "°C",
+                            },
+                            {
+                                access: 5,
+                                description: "Analog Input my_sensor2_name on endpoint 2",
+                                endpoint: "2",
+                                homeassistant: {name: "my_sensor2_name"},
+                                label: "my_sensor2_name",
+                                name: "analog_in_temperature",
+                                property: "analog_in_temperature_2",
+                                type: "numeric",
+                                unit: "°C",
+                            },
+                            {
+                                access: 7,
+                                description: "Analog Output my_number_name on endpoint 2",
+                                endpoint: "2",
+                                homeassistant: {name: "my_number_name"},
+                                label: "my_number_name",
+                                name: "analog_output",
+                                property: "analog_output_2",
+                                type: "numeric",
+                            },
+                            {
+                                access: 5,
+                                description: "Binary Input my_binary_name on endpoint 2",
+                                endpoint: "2",
+                                homeassistant: {name: "my_binary_name"},
+                                label: "my_binary_name",
+                                name: "binary_input",
+                                property: "binary_input_2",
+                                type: "binary",
+                                value_off: "OFF",
+                                value_on: "ON",
+                            },
+                            {
+                                access: 7,
+                                description: "Binary Output my_switch_name on endpoint 2",
+                                endpoint: "2",
+                                homeassistant: {name: "my_switch_name"},
+                                label: "my_switch_name",
+                                name: "binary_output",
+                                property: "binary_output_2",
+                                type: "binary",
+                                value_off: "OFF",
+                                value_on: "ON",
+                            },
+                            {
                                 access: 1,
                                 category: "diagnostic",
                                 description: "Triggered action (e.g. a button click)",
@@ -1120,9 +1176,17 @@ describe("Extension: Bridge", () => {
                     endpoints: {
                         "1": {
                             bindings: [],
-                            clusters: {input: ["genBasic"], output: ["genBasic", "genOnOff", "genLevelCtrl", "genScenes"]},
+                            clusters: {input: ["genBasic", "genAnalogInput"], output: ["genBasic", "genOnOff", "genLevelCtrl", "genScenes"]},
                             configured_reportings: [],
                             scenes: [],
+                            name: "1",
+                        },
+                        "2": {
+                            bindings: [],
+                            clusters: {input: ["genBasic", "genAnalogInput", "genAnalogOutput", "genBinaryInput", "genBinaryOutput"], output: []},
+                            configured_reportings: [],
+                            scenes: [],
+                            name: "2",
                         },
                     },
                     friendly_name: "0x0017880104e45518",
@@ -1184,6 +1248,17 @@ describe("Extension: Bridge", () => {
                                 type: "numeric",
                             },
                             {
+                                access: 2,
+                                category: "config",
+                                description:
+                                    "Initiate device identification. This device is asleep by default.You may need to wake it up first before sending the identify command.",
+                                label: "Identify",
+                                name: "identify",
+                                property: "identify",
+                                type: "enum",
+                                values: ["identify"],
+                            },
+                            {
                                 access: 1,
                                 category: "diagnostic",
                                 description: "Triggered action (e.g. a button click)",
@@ -1216,6 +1291,17 @@ describe("Extension: Bridge", () => {
                                 property: "device_temperature_calibration",
                                 type: "numeric",
                                 value_step: 0.1,
+                            },
+                            {
+                                access: 2,
+                                description:
+                                    "Sets the duration of the identification procedure in seconds (i.e., how long the device would flash).The value ranges from 1 to 30 seconds (default: 3).",
+                                label: "Identify timeout",
+                                name: "identify_timeout",
+                                property: "identify_timeout",
+                                type: "numeric",
+                                value_max: 30,
+                                value_min: 1,
                             },
                         ],
                         supports_ota: false,
@@ -1983,7 +2069,8 @@ describe("Extension: Bridge", () => {
                             },
                             {
                                 access: 2,
-                                description: "Inverts the cover position and state, false: open=100,close=0, true: open=0,close=100 (default false).",
+                                description:
+                                    "Inverts the reported cover position and the state derived from it, false: open=100,close=0, true: open=0,close=100 (default false).",
                                 label: "Invert cover",
                                 name: "invert_cover",
                                 property: "invert_cover",
@@ -2740,6 +2827,62 @@ describe("Extension: Bridge", () => {
                         source: "generated",
                         description: "Automatically generated definition",
                         exposes: [
+                            {
+                                access: 5,
+                                description: "Analog Input my_sensor_name on endpoint 1",
+                                endpoint: "1",
+                                homeassistant: {name: "my_sensor_name"},
+                                label: "my_sensor_name",
+                                name: "analog_in_temperature",
+                                property: "analog_in_temperature_1",
+                                type: "numeric",
+                                unit: "°C",
+                            },
+                            {
+                                access: 5,
+                                description: "Analog Input my_sensor2_name on endpoint 2",
+                                endpoint: "2",
+                                homeassistant: {name: "my_sensor2_name"},
+                                label: "my_sensor2_name",
+                                name: "analog_in_temperature",
+                                property: "analog_in_temperature_2",
+                                type: "numeric",
+                                unit: "°C",
+                            },
+                            {
+                                access: 7,
+                                description: "Analog Output my_number_name on endpoint 2",
+                                endpoint: "2",
+                                homeassistant: {name: "my_number_name"},
+                                label: "my_number_name",
+                                name: "analog_output",
+                                property: "analog_output_2",
+                                type: "numeric",
+                            },
+                            {
+                                access: 5,
+                                description: "Binary Input my_binary_name on endpoint 2",
+                                endpoint: "2",
+                                homeassistant: {name: "my_binary_name"},
+                                label: "my_binary_name",
+                                name: "binary_input",
+                                property: "binary_input_2",
+                                type: "binary",
+                                value_off: "OFF",
+                                value_on: "ON",
+                            },
+                            {
+                                access: 7,
+                                description: "Binary Output my_switch_name on endpoint 2",
+                                endpoint: "2",
+                                homeassistant: {name: "my_switch_name"},
+                                label: "my_switch_name",
+                                name: "binary_output",
+                                property: "binary_output_2",
+                                type: "binary",
+                                value_off: "OFF",
+                                value_on: "ON",
+                            },
                             {
                                 access: 1,
                                 category: "diagnostic",
@@ -3620,6 +3763,36 @@ describe("Extension: Bridge", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
             "zigbee2mqtt/bridge/response/device/options",
             stringify({data: {}, status: "error", error: "Invalid payload"}),
+            {},
+        );
+    });
+
+    it("Should warn on unsupported device option", async () => {
+        mockMQTTPublishAsync.mockClear();
+        mockLogger.warning.mockClear();
+
+        const device = controller.zigbee.resolveEntity(devices.bulb.ieeeAddr);
+        assert(device && "definition" in device);
+        const definitionOptions = device.definition?.options;
+        device.definition!.options = undefined;
+
+        mockMQTTEvents.message("zigbee2mqtt/bridge/request/device/options", stringify({options: {unsupported: true}, id: "bulb"}));
+        await flushPromises();
+        device.definition!.options = definitionOptions;
+
+        expect(settings.getDevice("bulb")).toHaveProperty("unsupported");
+        expect(mockLogger.warning).toHaveBeenCalledWith("Device 'bulb' does not support option 'unsupported'");
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+            "zigbee2mqtt/bridge/response/device/options",
+            stringify({
+                data: {
+                    from: {retain: true, description: "this is my bulb"},
+                    to: {retain: true, description: "this is my bulb", unsupported: true},
+                    id: "bulb",
+                    restart_required: false,
+                },
+                status: "ok",
+            }),
             {},
         );
     });
