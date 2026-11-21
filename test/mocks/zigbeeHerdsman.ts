@@ -640,6 +640,20 @@ export const devices = {
         "Battery",
         "RWL021",
     ),
+    twoEPLight: new Device(
+        "Router",
+        "0x0017880104e45513",
+        6536,
+        0,
+        [
+            new Endpoint(1, [0, 3, 4, 5, 6, 8], [], "0x0017880104e45513", []),
+            new Endpoint(2, [0, 3, 4, 5, 6, 8], [], "0x0017880104e45513", []),
+        ],
+        InterviewState.Successful,
+        "Mains (single phase)",
+        "notSupportedModelID",
+        "notSupportedMfg",
+    ),
     unsupported: new Device(
         "EndDevice",
         "0x0017880104e45518",

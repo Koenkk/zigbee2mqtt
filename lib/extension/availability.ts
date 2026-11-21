@@ -15,10 +15,10 @@ import Extension from "./extension";
  */
 const MAX_TIMEOUT = 2147483647;
 
-const RETRIEVE_ON_RECONNECT: readonly {keys: string[]; condition?: (state: KeyValue) => boolean}[] = [
+const RETRIEVE_ON_RECONNECT: readonly {keys: string[]; condition?: (state: string) => boolean}[] = [
     {keys: ["state"]},
-    {keys: ["brightness"], condition: (state: KeyValue): boolean => state.state === "ON"},
-    {keys: ["color", "color_temp"], condition: (state: KeyValue): boolean => state.state === "ON"},
+    {keys: ["brightness"], condition: (state: string): boolean => state === "ON"},
+    {keys: ["color", "color_temp"], condition: (state: string): boolean => state === "ON"},
 ];
 
 export default class Availability extends Extension {
@@ -318,21 +318,24 @@ export default class Availability extends Extension {
                 debounce(async () => {
                     logger.debug(`Retrieving state of '${device.name}' after reconnect`);
 
-                    // Color and color temperature converters do both, only needs to be called once.
-                    for (const item of RETRIEVE_ON_RECONNECT) {
-                        if (item.condition && this.state.get(device) && !item.condition(this.state.get(device))) {
-                            continue;
-                        }
-
-                        // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
-                        const converters = device.definition!.toZigbee.filter((c) => !c.key || c.key.find((k) => item.keys.includes(k)));
-                        const options: KeyValue = device.options;
-                        const state = this.state.get(device);
-                        const deviceExposesChanged = (): void => this.eventBus.emitExposesAndDevicesChanged(device);
-                        const publish = (payload: KeyValue) => this.publishEntityState(device, payload);
-                        for (const converter of converters) {
-                            const endpoints = converter.endpoints ?? ["default"];
-                            for (const e of endpoints) {
+                    const endpoints = device.definition?.endpoint !== undefined ? Object.keys(device.definition.endpoint(device.zh)) : ["default"];
+                    logger.warning(`eps '${endpoints}'`);
+                    for (const e of endpoints) {
+                        // Color and color temperature converters do both, only needs to be called once.
+                        for (const item of RETRIEVE_ON_RECONNECT) {
+                            logger.warning(`ep '${e}'`);
+                            if (item.condition && this.state.get(device) && !item.condition(`${this.state.get(device)[`state_${e}`]}`)) {
+                                continue;
+                            }
+                            // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
+                            const converters = device.definition!.toZigbee.filter((c) => !c.key || c.key.find((k) => item.keys.includes(k)));
+                            const options: KeyValue = device.options;
+                            const state = this.state.get(device);
+                            const deviceExposesChanged = (): void => this.eventBus.emitExposesAndDevicesChanged(device);
+                            const publish = (payload: KeyValue) => this.publishEntityState(device, payload);
+                            for (const converter of converters) {
+                                if (converter.endpoints && !converter.endpoints?.includes(e)) continue;
+                                logger.warning(`Read '${state.state}': '${item.keys}' on ep ${e}`);
                                 const meta: zhc.Tz.Meta = {
                                     message: state,
                                     // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
@@ -356,7 +359,7 @@ export default class Availability extends Extension {
                                     logger.error(`Failed to read state of '${device.name}' after reconnect (${(error as Error).message})`);
                                 }
                             }
-                            await utils.sleep(500);
+                            await utils.sleep(0.5);
                         }
                     }
                 }, utils.seconds(2)),
