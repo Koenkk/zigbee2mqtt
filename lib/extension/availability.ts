@@ -325,11 +325,13 @@ export default class Availability extends Extension {
                         const converters = device.definition!.toZigbee.filter((c) => !c.key || c.key.find((k) => item.keys.includes(k)));
                         const options: KeyValue = device.options;
                         const state = this.state.get(device);
+                        const deviceExposesChanged = (): void => this.eventBus.emitExposesAndDevicesChanged(device);
+                        const publish = (payload: KeyValue) => this.publishEntityState(device, payload);
                         for (const converter of converters) {
                             const endpoints = converter.endpoints ?? ["default"];
                             for (const e of endpoints) {
                                 const meta: zhc.Tz.Meta = {
-                                    message: this.state.get(device),
+                                    message: state,
                                     // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
                                     mapped: device.definition!,
                                     endpoint_name: e !== "default" ? e : undefined,
@@ -337,10 +339,10 @@ export default class Availability extends Extension {
                                     state,
                                     device: device.zh,
                                     /* v8 ignore start */
-                                    deviceExposesChanged: (): void => this.eventBus.emitExposesAndDevicesChanged(device),
+                                    deviceExposesChanged,
                                     /* v8 ignore stop */
                                     /* v8 ignore next */
-                                    publish: (payload: KeyValue) => this.publishEntityState(device, payload),
+                                    publish,
                                 };
 
                                 try {
