@@ -364,16 +364,22 @@ export class Controller {
 
         // Wrap-up
         this.state.stop();
-        await this.mqtt.disconnect();
 
         try {
-            await this.zigbee.stop();
-            logger.info("Stopped Zigbee2MQTT");
+            await this.mqtt.disconnect();
         } catch (error) {
-            logger.error(`Failed to stop Zigbee2MQTT (${(error as Error).stack})`);
+            logger.error(`Failed to disconnect MQTT (${(error as Error).stack})`);
             localCode = 1;
         }
 
+        try {
+            await this.zigbee.stop();
+        } catch (error) {
+            logger.error(`Failed to stop zigbee-herdsman (${(error as Error).stack})`);
+            localCode = 1;
+        }
+
+        logger.info("Stopped Zigbee2MQTT");
         this.sdNotify?.stop();
         return await this.exit(code !== 0 ? code : localCode, restart);
     }

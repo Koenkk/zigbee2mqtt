@@ -781,6 +781,7 @@ describe("Controller", () => {
         await controller.stop();
         await flushPromises();
         expect(mockMQTTEndAsync).toHaveBeenCalledTimes(1);
+        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to stop '/));
         expect(mockExit).toHaveBeenCalledTimes(1);
         expect(mockExit).toHaveBeenCalledWith(1, false);
     });
@@ -791,7 +792,25 @@ describe("Controller", () => {
         await controller.start();
         await flushPromises();
         await controller.removeExtension(ext);
-        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining("Failed to stop"));
+        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to stop '/));
+    });
+
+    it("does not throw when Zigbee stop throws", async () => {
+        vi.spyOn(controller.zigbee, "stop").mockRejectedValueOnce(new Error("failed"));
+        await controller.start();
+        await flushPromises();
+        await controller.stop();
+        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to stop zigbee-herdsman/));
+        expect(mockExit).toHaveBeenCalledWith(1, false);
+    });
+
+    it("does not throw when MQTT disconnect throws", async () => {
+        vi.spyOn(controller.mqtt, "disconnect").mockRejectedValueOnce(new Error("EPIPE"));
+        await controller.start();
+        await flushPromises();
+        await controller.stop();
+        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to disconnect MQTT/));
+        expect(mockExit).toHaveBeenCalledWith(1, false);
     });
 
     it("Handles reconnecting to MQTT", async () => {
