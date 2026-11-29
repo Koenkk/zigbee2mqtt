@@ -291,7 +291,7 @@ export default class Availability extends Extension {
     }
 
     @bind private async onLastSeenChanged(data: eventdata.LastSeenChanged): Promise<void> {
-        if (utils.isAvailabilityEnabledForEntity(data.device, settings.get())) {
+        if (utils.deviceNotCoordinator(data.device.zh) && utils.isAvailabilityEnabledForEntity(data.device, settings.get())) {
             // Remove from ping queue, not necessary anymore since we know the device is online.
             this.removeFromPingQueue(data.device);
             this.resetTimer(data.device, true);

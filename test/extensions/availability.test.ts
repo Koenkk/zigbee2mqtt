@@ -137,6 +137,14 @@ describe("Extension: Availability", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/remote/availability", stringify({state: "offline"}), {retain: true, qos: 1});
     });
 
+    it("Should not track availability for the coordinator when its last seen changes", async () => {
+        mockMQTTPublishAsync.mockClear();
+        await mockZHEvents.lastSeenChanged({device: devices.coordinator});
+
+        await setTimeAndAdvanceTimers(utils.hours(26));
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/Coordinator/availability", expect.any(String), expect.any(Object));
+    });
+
     it("Should reset ping timer when device last seen changes for active device", async () => {
         mockMQTTPublishAsync.mockClear();
 
