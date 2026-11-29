@@ -4,7 +4,7 @@ import * as data from "../mocks/data";
 import {mockLogger} from "../mocks/logger";
 import {events as mockMQTTEvents, mockMQTTPublishAsync} from "../mocks/mqtt";
 import {flushPromises} from "../mocks/utils";
-import {devices, events as mockZHEvents, returnDevices} from "../mocks/zigbeeHerdsman";
+import {devices, groups, events as mockZHEvents, resetGroupMembers, returnDevices} from "../mocks/zigbeeHerdsman";
 
 import assert from "node:assert";
 import {stringify} from "../../lib/util/stringify";
@@ -135,6 +135,14 @@ describe("Extension: Availability", () => {
         await setTimeAndAdvanceTimers(utils.hours(26));
         expect(devices.remote.ping).toHaveBeenCalledTimes(0);
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/remote/availability", stringify({state: "offline"}), {retain: true, qos: 1});
+    });
+
+    it("Should not track availability for the coordinator when its last seen changes", async () => {
+        mockMQTTPublishAsync.mockClear();
+        await mockZHEvents.lastSeenChanged({device: devices.coordinator});
+
+        await setTimeAndAdvanceTimers(utils.hours(26));
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/Coordinator/availability", expect.any(String), expect.any(Object));
     });
 
     it("Should reset ping timer when device last seen changes for active device", async () => {
@@ -385,6 +393,19 @@ describe("Extension: Availability", () => {
             retain: true,
             qos: 1,
         });
+    });
+
+    it("Should publish availability for groups that contain the coordinator", async () => {
+        groups.group_tradfri_remote.members.push(devices.coordinator.endpoints[0]);
+        settings.set(["devices", devices.bulb_color_2.ieeeAddr, "availability"], true);
+        await resetExtension();
+
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_tradfri_remote/availability", stringify({state: "online"}), {
+            retain: true,
+            qos: 1,
+        });
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/Coordinator/availability", expect.any(String), expect.any(Object));
+        resetGroupMembers();
     });
 
     it("Should clear the ping queue on stop", async () => {
