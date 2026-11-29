@@ -139,6 +139,8 @@ export class Controller {
                 }
                 /* v8 ignore stop */
 
+                // cleanup
+                this.state.stop();
                 return await this.exit(1);
             }
         }
@@ -169,7 +171,9 @@ export class Controller {
             await this.mqtt.connect();
         } catch (error) {
             logger.error(`MQTT failed to connect, exiting... (${(error as Error).message})`);
+            // cleanup
             await this.zigbee.stop();
+            this.state.stop();
             return await this.exit(1);
         }
 
