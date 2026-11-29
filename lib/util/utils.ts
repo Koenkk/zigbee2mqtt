@@ -249,13 +249,13 @@ function sanitizeImageParameter(parameter: string): string {
 }
 
 function isAvailabilityEnabledForEntity(entity: Device | Group, settings: Settings): boolean {
-    if (entity.isDevice() && entity.options.disabled) {
+    if (entity.isDevice() && (entity.options.disabled || !deviceNotCoordinator(entity.zh))) {
         return false;
     }
 
     if (entity.isGroup()) {
         for (const memberDevice of entity.membersDevices()) {
-            if (!isAvailabilityEnabledForEntity(memberDevice, settings)) {
+            if (deviceNotCoordinator(memberDevice.zh) && !isAvailabilityEnabledForEntity(memberDevice, settings)) {
                 return false;
             }
         }
