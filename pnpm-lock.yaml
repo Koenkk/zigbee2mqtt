@@ -63,8 +63,8 @@ importers:
         specifier: 0.9.21
         version: 0.9.21
       zigbee2mqtt-windfront:
-        specifier: 2.15.3
-        version: 2.15.3
+        specifier: 2.15.5
+        version: 2.15.5
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.9
@@ -1303,8 +1303,8 @@ packages:
     resolution: {integrity: sha512-ClHYlG7g0v/tnIsD6kycNCi1ZEKIbQuU7lGJR3WqYcDmuqEMVcHDGbRiRwYRQcZGMxkqCf7guxNsXiKnC10+kg==}
     engines: {node: '>=20.11'}
 
-  zigbee2mqtt-windfront@2.15.3:
-    resolution: {integrity: sha512-WXRUOQhrPQnJmZJjpsqN9HbVRU8DavT3uTuto3vOSPkZ6AdF4tm+fK2zBF2ky3UDNTCAZ7y5STBuabplEG8IFQ==}
+  zigbee2mqtt-windfront@2.15.5:
+    resolution: {integrity: sha512-9gkWx5Tqzwjv1DrKA6sD/Mfxt5OEZmNUVYP0TWvZZH2ELnf4J60ncA60xtR3e1WNPeVroEryix4lsg9rBEEZZA==}
     engines: {node: '>=22.22.2'}
 
 snapshots:
@@ -2312,4 +2312,4 @@ snapshots:
 
   zigbee2mqtt-frontend@0.9.21: {}
 
-  zigbee2mqtt-windfront@2.15.3: {}
+  zigbee2mqtt-windfront@2.15.5: {}
