@@ -144,7 +144,7 @@ export default class Mqtt {
             if (!this.isConnected()) {
                 logger.error("Not connected to MQTT server!");
             }
-        }, utils.seconds(10));
+        }, utils.seconds(10)).unref();
     }
 
     async disconnect(): Promise<void> {

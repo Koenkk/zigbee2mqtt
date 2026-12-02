@@ -45,7 +45,7 @@ class State {
         this.load();
 
         // Save the state on every interval
-        this.timer = setInterval(() => this.save(), SAVE_INTERVAL);
+        this.timer = setInterval(() => this.save(), SAVE_INTERVAL).unref();
     }
 
     stop(): void {
