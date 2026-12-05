@@ -54,8 +54,8 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       zigbee-herdsman:
-        specifier: 11.3.0
-        version: 11.3.0(supports-color@7.2.0)
+        specifier: 11.4.0
+        version: 11.4.0(supports-color@7.2.0)
       zigbee-herdsman-converters:
         specifier: 26.139.0
         version: 26.139.0(supports-color@7.2.0)
@@ -1291,12 +1291,12 @@ packages:
     resolution: {integrity: sha512-Kb8qufp6iVMrNv6PJRWjDpcx75tpaXXJSqY4x6tDXxlH82MypfzbI+CSFOw4RwDi7fwBAop83NTS29qXeB6N1g==}
     engines: {node: ^22.2.0 || ^24 || <=26.2}
 
-  zigbee-herdsman@11.3.0:
-    resolution: {integrity: sha512-uEEs0fIqrp1ouO4jvcD2dMxaz/0x1ybmPi8PzOdu3g88iBZKMBvOrs7/bWwaE/e97gYfUwIMoxx3Z5kH7iY68w==}
+  zigbee-herdsman@11.4.0:
+    resolution: {integrity: sha512-SMFIXSXdyJPJkHAqXy/w8pZaIEDamarukw5DYl0q82jSg5Gtqsy1sof8WkbP/Jst1fizE1LLmgqj3/IExF0PeA==}
     engines: {node: ^22.2.0 || ^24 || <=26.2}
 
-  zigbee-on-host@0.3.2:
-    resolution: {integrity: sha512-63/Magh42EyUmJsMkCwh56oi1jXGzPj6nFJKIZcFvfDo8ZpUSaW2pmRArW5inhyhLDr4TjpJay7GeH5NpON35g==}
+  zigbee-on-host@0.3.3:
+    resolution: {integrity: sha512-13CiQQ2iBwsB3MCGsBOQiWY3EwYiiQ1EM49eay0VnPxD9QJ+XRllUNtsMYUfTX47tICRS/GrhMk054yDLf8EpQ==}
     engines: {node: '>=22.12.0'}
 
   zigbee2mqtt-frontend@0.9.21:
@@ -2290,11 +2290,11 @@ snapshots:
     dependencies:
       iconv-lite: 0.7.3
       semver: 7.8.6
-      zigbee-herdsman: 11.3.0(supports-color@7.2.0)
+      zigbee-herdsman: 11.4.0(supports-color@7.2.0)
     transitivePeerDependencies:
       - supports-color
 
-  zigbee-herdsman@11.3.0(supports-color@7.2.0):
+  zigbee-herdsman@11.4.0(supports-color@7.2.0):
     dependencies:
       '@date-fns/tz': 1.5.0
       '@serialport/bindings-cpp': 13.0.1(supports-color@7.2.0)
@@ -2304,11 +2304,11 @@ snapshots:
       debounce: 4.0.0
       fast-deep-equal: 3.1.3
       slip: 1.0.2
-      zigbee-on-host: 0.3.2
+      zigbee-on-host: 0.3.3
     transitivePeerDependencies:
       - supports-color
 
-  zigbee-on-host@0.3.2: {}
+  zigbee-on-host@0.3.3: {}
 
   zigbee2mqtt-frontend@0.9.21: {}
 
