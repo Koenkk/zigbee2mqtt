@@ -19,7 +19,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 #       built artifact (./dist directory) from previous GitHub runner stages.  Omitting devDependencies here
 #       saves storage as this node_modules/ is being copied straight to the release stage later.
 RUN --mount=type=cache,id=pnpm-store,target=/tmp/pnpm-store \
-    apk add --no-cache make gcc g++ python3 linux-headers npm jq && \
+    apk add --no-cache make gcc g++ python3 linux-headers npm jq git && \
     npm install -g $(jq -r '.packageManager' package.json) && \
     pnpm config set store-dir /tmp/pnpm-store && \
     pnpm install --frozen-lockfile --prod --no-optional && \
