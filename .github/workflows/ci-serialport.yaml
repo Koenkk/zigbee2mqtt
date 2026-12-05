@@ -65,12 +65,14 @@ jobs:
 
             - name: dev - Switch zigbee-herdsman to git branch
               run: |
-                  sed -i -e "s+pnpm install --frozen-lockfile --prod --no-optional && \\\\+pnpm install --no-frozen-lockfile --prod --no-optional+g" docker/Dockerfile
+                  sed -i -e "s+pnpm install --frozen-lockfile --prod --no-optional && \\\\+pnpm install --no-frozen-lockfile --prod+g" docker/Dockerfile
                   sed -i -e "s+    rm -rf.*++g" docker/Dockerfile
                   sed -i -e "s+    pnpm rebuild @serialport/bindings-cpp++g" docker/Dockerfile
                   sha=$(gh api repos/koenkk/zigbee-herdsman/commits/serialport-napi-rs --template '{{.sha}}')
                   sed -i -e "s+Koenkk/zigbee-herdsman/tar.gz/.*\": true+Koenkk/zigbee-herdsman/tar.gz/$sha\": true+g" pnpm-workspace.yaml
                   jq '.dependencies["zigbee-herdsman"] = "github:Koenkk/zigbee-herdsman#serialport-napi-rs"' package.json > tmp.json
+                  mv tmp.json package.json
+                  jq '.optionalDependencies = {}' package.json > tmp.json
                   mv tmp.json package.json
               env:
                   GH_TOKEN: ${{ secrets.GH_TOKEN }}
