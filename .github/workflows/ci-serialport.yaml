@@ -72,6 +72,8 @@ jobs:
                   sed -i -e "s+Koenkk/zigbee-herdsman/tar.gz/.*\": true+Koenkk/zigbee-herdsman/tar.gz/$sha\": true+g" pnpm-workspace.yaml
                   jq '.dependencies["zigbee-herdsman"] = "github:Koenkk/zigbee-herdsman#serialport-napi-rs"' package.json > tmp.json
                   mv tmp.json package.json
+              env:
+                  GH_TOKEN: ${{ secrets.GH_TOKEN }}
 
             - name: dev - Docker build and push
               uses: docker/build-push-action@v7
