@@ -121,6 +121,8 @@ export class Endpoint {
     addToGroup: Mock;
     removeFromGroup: Mock;
     getClusterAttributeValue: Mock;
+    discoverAttributes: Mock;
+    clusters: Record<string, {attributes: Record<string, unknown>; attributeList?: Record<string, unknown>}>;
 
     constructor(
         ID: number,
@@ -148,6 +150,8 @@ export class Endpoint {
         this.save = vi.fn();
         this.configureReporting = vi.fn();
         this.readReportingConfig = vi.fn();
+        this.discoverAttributes = vi.fn();
+        this.clusters = {};
         this.meta = meta;
         this.binds = binds;
         this.profileID = profileID;
