@@ -12,3 +12,6 @@ minimumReleaseAgeExclude:
     - zigbee2mqtt-windfront
     - zigbee2mqtt-frontend
     - zigbee-on-host
+
+overrides:
+    zigbee-herdsman: "$zigbee-herdsman"
