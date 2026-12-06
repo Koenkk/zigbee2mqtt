@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  zigbee-herdsman: 11.4.0
+
 importers:
 
   .:

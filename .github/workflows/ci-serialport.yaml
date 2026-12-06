@@ -70,9 +70,9 @@ jobs:
                   sed -i -e "s+    pnpm rebuild @serialport/bindings-cpp++g" docker/Dockerfile
                   sha=$(gh api repos/koenkk/zigbee-herdsman/commits/serialport-napi-rs --template '{{.sha}}')
                   sed -i -e "s+Koenkk/zigbee-herdsman/tar.gz/.*\": true+Koenkk/zigbee-herdsman/tar.gz/$sha\": true+g" pnpm-workspace.yaml
+                  sed -i -e "s+\"@serialport/bindings-cpp\": true+\"@serialport/bindings-cpp\": false+g" pnpm-workspace.yaml
+                  echo "blockExoticSubdeps: false" >> pnpm-workspace.yaml
                   jq '.dependencies["zigbee-herdsman"] = "github:Koenkk/zigbee-herdsman#serialport-napi-rs"' package.json > tmp.json
-                  mv tmp.json package.json
-                  jq '.optionalDependencies = {}' package.json > tmp.json
                   mv tmp.json package.json
               env:
                   GH_TOKEN: ${{ secrets.GH_TOKEN }}
