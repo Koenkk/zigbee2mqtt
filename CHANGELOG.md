@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.14.5](https://github.com/Koenkk/zigbee2mqtt/compare/2.14.4...2.14.5) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ignore:** bump the minor-patch group across 1 directory with 4 updates ([#33913](https://github.com/Koenkk/zigbee2mqtt/issues/33913)) ([e90885e](https://github.com/Koenkk/zigbee2mqtt/commit/e90885e76783183724d6b8789fe5eb25b467066f))
+* **ignore:** update zigbee-herdsman to 11.4.0 ([#33934](https://github.com/Koenkk/zigbee2mqtt/issues/33934)) ([732a2d3](https://github.com/Koenkk/zigbee2mqtt/commit/732a2d35d75fa378a92e43da71790cd25aadef41))
+* **ignore:** update zigbee-herdsman-converters to 26.140.0 ([#33935](https://github.com/Koenkk/zigbee2mqtt/issues/33935)) ([38259e2](https://github.com/Koenkk/zigbee2mqtt/commit/38259e2a078c39c3ad0848ba1a42480f6cb6ed42))
+* improve cleanup on failed start & stop ([#33859](https://github.com/Koenkk/zigbee2mqtt/issues/33859)) ([f4c1173](https://github.com/Koenkk/zigbee2mqtt/commit/f4c1173c947ce3b16cd350428cde71aab7612242))
+* Restore node &gt;26.2 support in package.json ([#33878](https://github.com/Koenkk/zigbee2mqtt/issues/33878)) ([02e30ac](https://github.com/Koenkk/zigbee2mqtt/commit/02e30aca2ad767a4bdb2346c8ac157700ac3a024))
+
 ## [2.14.4](https://github.com/Koenkk/zigbee2mqtt/compare/2.14.3...2.14.4) (2026-11-29)
 
 
