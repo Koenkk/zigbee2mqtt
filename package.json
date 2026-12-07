@@ -63,7 +63,7 @@
         "zigbee2mqtt-windfront": "2.15.5"
     },
     "devDependencies": {
-        "@biomejs/biome": "^2.6.9",
+        "@biomejs/biome": "^2.6.10",
         "@types/humanize-duration": "^3.27.4",
         "@types/node": "^26.6.11",
         "@types/readable-stream": "4.0.25",
