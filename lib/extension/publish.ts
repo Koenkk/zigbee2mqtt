@@ -39,6 +39,7 @@ export default class Publish extends Extension {
         // - <base_topic>/device_name/set/attribute (default endpoint used)
         // - <base_topic>/device_name/endpoint/set (attribute is defined in the payload)
         // - <base_topic>/device_name/endpoint/set/attribute (payload is the value)
+        // Each of these also accepts 'request/set', which publishes a response to <base_topic>/device_name/response/set.
 
         // Make the rough split on get/set keyword.
         // Before the get/set is the device name and optional endpoint name.
@@ -50,13 +51,11 @@ export default class Publish extends Extension {
         }
 
         const deviceNameAndEndpoint = match[1];
-        const isRequest = match[2] !== undefined;
-        const type = match[3] as "get" | "set";
         const attribute = match[4];
 
         // Now parse the device/group name, and endpoint name
         const entity = this.zigbee.resolveEntityAndEndpoint(deviceNameAndEndpoint);
-        return {ID: entity.ID, endpoint: entity.endpointID, type, attribute, isRequest};
+        return {ID: entity.ID, endpoint: entity.endpointID, type: match[3] as "get" | "set", attribute: attribute, isRequest: match[2] !== undefined};
     }
 
     parseMessage(parsedTopic: ParsedTopic, data: eventdata.MQTTMessage): KeyValue | undefined {
@@ -132,35 +131,9 @@ export default class Publish extends Extension {
             return;
         }
 
-        // On /request/ topics `transaction` correlates request and response (same as the bridge API),
-        // so it is stripped before forwarding to converters. Legacy /set and /get pass it through untouched.
-        const transaction = parsedTopic.isRequest ? message.transaction : undefined;
-        if (parsedTopic.isRequest) {
-            delete message.transaction;
-        }
-
-        const publishResponse = async (responseData: KeyValue, errorDetails: Record<string, string> = {}): Promise<void> => {
-            const failedKeys = Object.keys(errorDetails);
-            const response: KeyValue =
-                failedKeys.length > 0
-                    ? {
-                          data: responseData,
-                          status: "error",
-                          error: `Failed to ${parsedTopic.type} ${failedKeys.map((k) => `'${k}'`).join(", ")}: ${utils.arrayUnique(Object.values(errorDetails)).join("; ")}`,
-                          error_details: errorDetails,
-                      }
-                    : {data: responseData, status: "ok"};
-            if (transaction !== undefined) response.transaction = transaction;
-            await this.mqtt.publish(`${re.name}/response/${parsedTopic.type}`, stringify(response), {
-                clientOptions: {qos: /* v8 ignore next */ data.qos ?? 0, retain: false},
-            });
-        };
-
-        // Ping: /request/ topic with empty payload after stripping transaction
-        if (parsedTopic.isRequest && Object.keys(message).length === 0) {
-            await publishResponse({});
-            return;
-        }
+        // On 'request/' topics, 'transaction' only correlates the response with the request (same as the bridge API).
+        const transaction = message.transaction;
+        if (parsedTopic.isRequest) delete message.transaction;
 
         const device = re instanceof Device ? re.zh : undefined;
         const entitySettings = re.options;
@@ -205,14 +178,9 @@ export default class Publish extends Extension {
         const endpointNames = re instanceof Device ? re.getEndpointNames() : [];
         const propertyEndpointRegex = new RegExp(`^(.*?)_(${endpointNames.join("|")})$`);
         let scenesChanged = false;
-        const responseData: KeyValue = {};
-        const errorDetails: Record<string, string> = {};
-        const converterErrors = new Map<zhc.Tz.Converter, string>();
+        const errors: Record<string, string> = {};
 
-        // Future: send responses per attribute as each settles, rather than waiting for all.
-        // Currently, multi-attribute requests to sleepy devices block sequentially per attribute.
         for (const entry of entries) {
-            const originalKey = entry[0];
             let key = entry[0];
             const value = entry[1];
             let endpointName = parsedTopic.endpoint;
@@ -240,12 +208,6 @@ export default class Publish extends Extension {
             if (parsedTopic.type === "set" && converter && usedConverters[endpointOrGroupID].includes(converter)) {
                 // Use a converter for set only once
                 // (e.g. light_onoff_brightness converters can convert state and brightness)
-                if (parsedTopic.isRequest) {
-                    // The earlier call already applied this key, so it shares that call's outcome
-                    const converterError = converterErrors.get(converter);
-                    if (converterError !== undefined) errorDetails[originalKey] = converterError;
-                    else responseData[originalKey] = value;
-                }
                 continue;
             }
 
@@ -329,15 +291,7 @@ export default class Publish extends Extension {
                 logger.error(message);
                 // biome-ignore lint/style/noNonNullAssertion: always Error
                 logger.debug((error as Error).stack!);
-                if (parsedTopic.isRequest) {
-                    errorDetails[originalKey] = (error as Error).message;
-                    converterErrors.set(converter, (error as Error).message);
-                }
-            }
-
-            // Track result for response (set echoes requested value; get returns status only)
-            if (parsedTopic.isRequest && parsedTopic.type === "set" && !(originalKey in errorDetails)) {
-                responseData[originalKey] = value;
+                errors[entry[0]] = (error as Error).message;
             }
 
             usedConverters[endpointOrGroupID].push(converter);
@@ -345,10 +299,6 @@ export default class Publish extends Extension {
             if (!scenesChanged && converter.key) {
                 scenesChanged = converter.key.some((k) => SCENE_CONVERTER_KEYS.includes(k));
             }
-        }
-
-        if (parsedTopic.isRequest) {
-            await publishResponse(responseData, errorDetails);
         }
 
         for (const [ID, payload] of Object.entries(toPublish)) {
@@ -359,6 +309,14 @@ export default class Publish extends Extension {
 
         if (scenesChanged) {
             this.eventBus.emitScenesChanged({entity: re});
+        }
+
+        if (parsedTopic.isRequest) {
+            const failed = Object.entries(errors).map(([key, reason]) => `'${key}': ${reason}`);
+            const error = failed.length > 0 ? `Failed to ${parsedTopic.type} ${failed.join("; ")}` : undefined;
+            const response: KeyValue = utils.getResponse({transaction}, {}, error);
+            if (error) response.error_details = errors;
+            await this.mqtt.publish(`${re.name}/response/${parsedTopic.type}`, stringify(response));
         }
     }
 
