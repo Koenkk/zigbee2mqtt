@@ -1,7 +1,7 @@
 verifyDepsBeforeRun: false
 
 allowBuilds:
-    "zigbee-herdsman@https://codeload.github.com/Koenkk/zigbee-herdsman/tar.gz/959aca5283792edd60ce1148fd9fa1566713c434": true
+    "zigbee-herdsman@https://codeload.github.com/Koenkk/zigbee-herdsman/tar.gz/afebde5f73ac32c06f44c2a856ba3ddee40230ef": true
     "@serialport/bindings-cpp": true
     esbuild: true
     unix-dgram: true
