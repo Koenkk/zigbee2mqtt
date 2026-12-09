@@ -60,8 +60,8 @@ importers:
         specifier: 11.4.0
         version: 11.4.0(supports-color@7.2.0)
       zigbee-herdsman-converters:
-        specifier: 26.140.0
-        version: 26.140.0(supports-color@7.2.0)
+        specifier: 26.141.0
+        version: 26.141.0(supports-color@7.2.0)
       zigbee2mqtt-frontend:
         specifier: 0.9.21
         version: 0.9.21
@@ -1290,8 +1290,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  zigbee-herdsman-converters@26.140.0:
-    resolution: {integrity: sha512-ggSzYxN9Q8zvM5qIBqIkmpFpISB84U/elezA+CkhxZ45XgcV7hhcPHU9FfXIeF5RDb84kpr+bykW+iFMZ0n2bw==}
+  zigbee-herdsman-converters@26.141.0:
+    resolution: {integrity: sha512-XaQFvi/2uyICitw398cBjEFH2jtsfxz0HXeM3PBpXfUAvFffYecM71Xu8rjxsYqqQRDlMR06inDOx5zIhI6DNg==}
     engines: {node: ^22.2.0 || ^24 || <=26.2}
 
   zigbee-herdsman@11.4.0:
@@ -2289,7 +2289,7 @@ snapshots:
 
   ws@8.23.1: {}
 
-  zigbee-herdsman-converters@26.140.0(supports-color@7.2.0):
+  zigbee-herdsman-converters@26.141.0(supports-color@7.2.0):
     dependencies:
       iconv-lite: 0.7.3
       semver: 7.8.6
