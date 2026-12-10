@@ -1,4 +1,4 @@
-import {existsSync, readFileSync, writeFileSync} from "node:fs";
+import {closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, writeFileSync} from "node:fs";
 
 import data from "./util/data";
 import logger from "./util/logger";
@@ -32,6 +32,8 @@ class State {
     private readonly state = new Map<string | number, KeyValue>();
     private readonly file = data.joinPath("state.json");
     private timer?: NodeJS.Timeout;
+    /** Whether the state changed since it was last loaded or saved */
+    private dirty = false;
 
     constructor(
         private readonly eventBus: EventBus,
@@ -56,6 +58,7 @@ class State {
                 if (typeof key === "string" && key.startsWith("0x") && !this.zigbee.resolveEntity(key)) {
                     // string key = ieeeAddr
                     this.state.delete(key);
+                    this.dirty = true;
                 }
             }
         }
@@ -66,10 +69,12 @@ class State {
 
     clear(): void {
         this.state.clear();
+        this.dirty = true;
     }
 
     private load(): void {
         this.state.clear();
+        this.dirty = false;
 
         if (existsSync(this.file)) {
             try {
@@ -81,7 +86,7 @@ class State {
 
                 logger.debug(`Loaded state from file ${this.file}`);
             } catch (error) {
-                logger.debug(`Failed to load state from file ${this.file} (corrupt file?) (${(error as Error).message})`);
+                logger.warning(`Failed to load state from file ${this.file} (corrupt file?) (${(error as Error).message})`);
             }
         } else {
             logger.debug(`Can't load state from file ${this.file} (doesn't exist)`);
@@ -89,18 +94,34 @@ class State {
     }
 
     private save(): void {
-        if (settings.get().advanced.cache_state_persistent) {
+        if (!settings.get().advanced.cache_state_persistent) {
+            logger.debug("Not saving state");
+        } else if (!this.dirty) {
+            logger.debug("State unchanged, not saving");
+        } else {
             logger.debug(`Saving state to file ${this.file}`);
 
             const json = JSON.stringify(Object.fromEntries(this.state), null, 4);
 
+            // Write to a temporary file and rename it over the state file, so that a failed write (e.g. disk full) or a crash
+            // mid-write leaves the previous state file intact instead of a truncated one.
+            const tmpFile = `${this.file}.tmp`;
+
             try {
-                writeFileSync(this.file, json, "utf8");
+                const fd = openSync(tmpFile, "w");
+
+                try {
+                    writeFileSync(fd, json, "utf8");
+                    fsyncSync(fd);
+                } finally {
+                    closeSync(fd);
+                }
+
+                renameSync(tmpFile, this.file);
+                this.dirty = false;
             } catch (error) {
                 logger.error(`Failed to write state to '${this.file}' (${error})`);
             }
-        } else {
-            logger.debug("Not saving state");
         }
     }
 
@@ -121,12 +142,15 @@ class State {
         utils.filterProperties(CACHE_IGNORE_PROPERTIES.concat(entityDontCacheProperties), newCache);
 
         this.state.set(entity.ID, newCache);
+        this.dirty = true;
         this.eventBus.emitStateChange({entity, from: fromState, to: toState, reason, update});
         return toState;
     }
 
     remove(id: string | number): boolean {
-        return this.state.delete(id);
+        const removed = this.state.delete(id);
+        this.dirty ||= removed;
+        return removed;
     }
 }
 
