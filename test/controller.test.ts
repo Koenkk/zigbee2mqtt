@@ -1407,6 +1407,7 @@ describe("Controller", () => {
     it("Shouldnt crash when it cannot save state", async () => {
         data.removeState();
         await controller.start();
+        await controller.publishEntityState(getZ2MDevice("bulb"), {state: "ON"});
         mockLogger.error.mockClear();
         // @ts-expect-error private
         controller.state.file = "/";
@@ -1424,6 +1425,31 @@ describe("Controller", () => {
         controller.state.save();
         expect(data.readState()[device.ieeeAddr]).toStrictEqual({state: "ON"});
         expect(fs.existsSync(path.join(data.mockDir, "state.json.tmp"))).toBeFalsy();
+    });
+
+    it("Should not save state when it is unchanged", async () => {
+        data.writeDefaultState();
+        const stateFile = path.join(data.mockDir, "state.json");
+        await controller.start();
+        // @ts-expect-error private
+        controller.state.save();
+        const previous = fs.readFileSync(stateFile, "utf8");
+        fs.rmSync(stateFile);
+        mockLogger.debug.mockClear();
+        // @ts-expect-error private
+        controller.state.save();
+        expect(mockLogger.debug).toHaveBeenCalledWith("State unchanged, not saving");
+        expect(fs.existsSync(stateFile)).toBeFalsy();
+        fs.writeFileSync(stateFile, previous);
+
+        await controller.publishEntityState(getZ2MDevice("bulb"), {state: "OFF"});
+        // @ts-expect-error private
+        controller.state.save();
+        expect(fs.readFileSync(stateFile, "utf8")).not.toStrictEqual(previous);
+        mockLogger.debug.mockClear();
+        // @ts-expect-error private
+        controller.state.save();
+        expect(mockLogger.debug).toHaveBeenCalledWith("State unchanged, not saving");
     });
 
     it("Should keep the previous state file when saving fails", async () => {

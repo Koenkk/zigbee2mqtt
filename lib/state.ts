@@ -32,6 +32,8 @@ class State {
     private readonly state = new Map<string | number, KeyValue>();
     private readonly file = data.joinPath("state.json");
     private timer?: NodeJS.Timeout;
+    /** Whether the state changed since it was last loaded or saved */
+    private dirty = false;
 
     constructor(
         private readonly eventBus: EventBus,
@@ -56,6 +58,7 @@ class State {
                 if (typeof key === "string" && key.startsWith("0x") && !this.zigbee.resolveEntity(key)) {
                     // string key = ieeeAddr
                     this.state.delete(key);
+                    this.dirty = true;
                 }
             }
         }
@@ -66,10 +69,12 @@ class State {
 
     clear(): void {
         this.state.clear();
+        this.dirty = true;
     }
 
     private load(): void {
         this.state.clear();
+        this.dirty = false;
 
         if (existsSync(this.file)) {
             try {
@@ -89,7 +94,11 @@ class State {
     }
 
     private save(): void {
-        if (settings.get().advanced.cache_state_persistent) {
+        if (!settings.get().advanced.cache_state_persistent) {
+            logger.debug("Not saving state");
+        } else if (!this.dirty) {
+            logger.debug("State unchanged, not saving");
+        } else {
             logger.debug(`Saving state to file ${this.file}`);
 
             const json = JSON.stringify(Object.fromEntries(this.state), null, 4);
@@ -109,11 +118,10 @@ class State {
                 }
 
                 renameSync(tmpFile, this.file);
+                this.dirty = false;
             } catch (error) {
                 logger.error(`Failed to write state to '${this.file}' (${error})`);
             }
-        } else {
-            logger.debug("Not saving state");
         }
     }
 
@@ -134,12 +142,15 @@ class State {
         utils.filterProperties(CACHE_IGNORE_PROPERTIES.concat(entityDontCacheProperties), newCache);
 
         this.state.set(entity.ID, newCache);
+        this.dirty = true;
         this.eventBus.emitStateChange({entity, from: fromState, to: toState, reason, update});
         return toState;
     }
 
     remove(id: string | number): boolean {
-        return this.state.delete(id);
+        const removed = this.state.delete(id);
+        this.dirty ||= removed;
+        return removed;
     }
 }
 
