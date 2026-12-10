@@ -96,6 +96,27 @@ describe("Extension: Groups", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/switch_group", stringify({state: "ON"}), {retain: false, qos: 0});
     });
 
+    it("Should update an overlapping group when recalling a scene after a direct group command", async () => {
+        const topic = "zigbee2mqtt/group_1/set";
+        const subgroup = "zigbee2mqtt/group_2";
+        groups.group_1.members.push(devices.bulb_color.getEndpoint(1)!, devices.bulb.getEndpoint(1)!);
+        groups.group_2.members.push(devices.bulb_color.getEndpoint(1)!);
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({state: "ON"}));
+        await flushPromises();
+        await mockMQTTEvents.message(topic, stringify({scene_store: 1}));
+        await flushPromises();
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message(topic, stringify({state: "OFF"}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(subgroup, stringify({state: "OFF"}), {retain: false, qos: 0});
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message(topic, stringify({scene_recall: 1}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(subgroup, stringify({state: "ON"}), {retain: false, qos: 0});
+    });
+
     it("Should publish state change of all members when a group changes its state", async () => {
         const device = devices.bulb_color;
         const endpoint = device.getEndpoint(1)!;

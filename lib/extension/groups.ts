@@ -143,6 +143,7 @@ export default class Groups extends Extension {
                 groupsToPublish.delete(entity);
 
                 for (const group of groupsToPublish) {
+                    delete this.lastOptimisticState[group.ID];
                     await this.publishEntityState(group, payload, reason);
                 }
             }
