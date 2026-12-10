@@ -46,6 +46,8 @@ describe("Extension: Availability", () => {
         vi.useFakeTimers();
         settings.reRead();
         settings.set(["availability"], {enabled: true});
+        // These tests advance timers by days, which would save the state file hundreds of times per test (slow on Windows CI)
+        settings.set(["advanced", "cache_state_persistent"], false);
         controller = new Controller(vi.fn(), vi.fn());
         await controller.start();
         await flushPromises();
@@ -56,6 +58,7 @@ describe("Extension: Availability", () => {
         data.writeDefaultConfiguration();
         settings.reRead();
         settings.set(["availability"], {enabled: true});
+        settings.set(["advanced", "cache_state_persistent"], false);
         settings.set(["devices", devices.bulb_color_2.ieeeAddr, "availability"], false);
         settings.set(["devices", devices.hue_twilight.ieeeAddr, "availability"], {max_jitter: 1000});
         settings.set(["devices", devices.GLEDOPTO_2ID.ieeeAddr, "availability"], {backoff: false});
