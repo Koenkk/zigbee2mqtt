@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.14.5](https://github.com/Koenkk/zigbee2mqtt/compare/2.14.4...2.14.5) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ignore:** bump @biomejs/biome from 2.6.9 to 2.6.10 in the minor-patch group ([#33962](https://github.com/Koenkk/zigbee2mqtt/issues/33962)) ([faa9dd9](https://github.com/Koenkk/zigbee2mqtt/commit/faa9dd966301be3d657c588138153ac07e99d768))
+* **ignore:** bump alpine from 3.24 to 3.25 in /docker ([#33981](https://github.com/Koenkk/zigbee2mqtt/issues/33981)) ([0978d84](https://github.com/Koenkk/zigbee2mqtt/commit/0978d840eb58ebe382681a735993377e6f9ec6b7))
+* **ignore:** bump the minor-patch group across 1 directory with 4 updates ([#33913](https://github.com/Koenkk/zigbee2mqtt/issues/33913)) ([e90885e](https://github.com/Koenkk/zigbee2mqtt/commit/e90885e76783183724d6b8789fe5eb25b467066f))
+* **ignore:** trigger serialport-dev rebuild ([#33983](https://github.com/Koenkk/zigbee2mqtt/issues/33983)) ([59f60e6](https://github.com/Koenkk/zigbee2mqtt/commit/59f60e63c22c9b2f19282bcfd48e933a4d2b03c2))
+* **ignore:** update zigbee-herdsman to 11.4.0 ([#33934](https://github.com/Koenkk/zigbee2mqtt/issues/33934)) ([732a2d3](https://github.com/Koenkk/zigbee2mqtt/commit/732a2d35d75fa378a92e43da71790cd25aadef41))
+* **ignore:** update zigbee-herdsman-converters to 26.140.0 ([#33935](https://github.com/Koenkk/zigbee2mqtt/issues/33935)) ([38259e2](https://github.com/Koenkk/zigbee2mqtt/commit/38259e2a078c39c3ad0848ba1a42480f6cb6ed42))
+* **ignore:** update zigbee-herdsman-converters to 26.141.0 ([#33985](https://github.com/Koenkk/zigbee2mqtt/issues/33985)) ([5cc7d4c](https://github.com/Koenkk/zigbee2mqtt/commit/5cc7d4ce1e6380f52f7f7c3bf16b3ddb96c10be2))
+* improve cleanup on failed start & stop ([#33859](https://github.com/Koenkk/zigbee2mqtt/issues/33859)) ([f4c1173](https://github.com/Koenkk/zigbee2mqtt/commit/f4c1173c947ce3b16cd350428cde71aab7612242))
+* Restore node &gt;26.2 support in package.json ([#33878](https://github.com/Koenkk/zigbee2mqtt/issues/33878)) ([02e30ac](https://github.com/Koenkk/zigbee2mqtt/commit/02e30aca2ad767a4bdb2346c8ac157700ac3a024))
+
 ## [2.14.4](https://github.com/Koenkk/zigbee2mqtt/compare/2.14.3...2.14.4) (2026-11-29)
 
 
