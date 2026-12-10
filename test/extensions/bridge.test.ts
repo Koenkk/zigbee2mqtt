@@ -456,6 +456,17 @@ describe("Extension: Bridge", () => {
                                             },
                                             {
                                                 access: 7,
+                                                description:
+                                                    "When enabled, a brightness change in color temperature mode also changes the color temperature",
+                                                label: "Dim to warm",
+                                                name: "dim_to_warm",
+                                                property: "dim_to_warm",
+                                                type: "binary",
+                                                value_off: false,
+                                                value_on: true,
+                                            },
+                                            {
+                                                access: 7,
                                                 description: "Defines the desired startup level for a device when it is supplied with power",
                                                 label: "Current level startup",
                                                 name: "current_level_startup",
@@ -721,6 +732,27 @@ describe("Extension: Bridge", () => {
                                         label: "Color (HS)",
                                         name: "color_hs",
                                         property: "color",
+                                        type: "composite",
+                                    },
+                                    {
+                                        access: 7,
+                                        description: "Configure genLevelCtrl",
+                                        features: [
+                                            {
+                                                access: 7,
+                                                description:
+                                                    "When enabled, a brightness change in color temperature mode also changes the color temperature",
+                                                label: "Dim to warm",
+                                                name: "dim_to_warm",
+                                                property: "dim_to_warm",
+                                                type: "binary",
+                                                value_off: false,
+                                                value_on: true,
+                                            },
+                                        ],
+                                        label: "Level config",
+                                        name: "level_config",
+                                        property: "level_config",
                                         type: "composite",
                                     },
                                 ],
@@ -2230,6 +2262,17 @@ describe("Extension: Bridge", () => {
                                             },
                                             {
                                                 access: 7,
+                                                description:
+                                                    "When enabled, a brightness change in color temperature mode also changes the color temperature",
+                                                label: "Dim to warm",
+                                                name: "dim_to_warm",
+                                                property: "dim_to_warm",
+                                                type: "binary",
+                                                value_off: false,
+                                                value_on: true,
+                                            },
+                                            {
+                                                access: 7,
                                                 description: "Defines the desired startup level for a device when it is supplied with power",
                                                 label: "Current level startup",
                                                 name: "current_level_startup",
@@ -2660,6 +2703,17 @@ describe("Extension: Bridge", () => {
                                                 label: "Execute if off",
                                                 name: "execute_if_off",
                                                 property: "execute_if_off",
+                                                type: "binary",
+                                                value_off: false,
+                                                value_on: true,
+                                            },
+                                            {
+                                                access: 7,
+                                                description:
+                                                    "When enabled, a brightness change in color temperature mode also changes the color temperature",
+                                                label: "Dim to warm",
+                                                name: "dim_to_warm",
+                                                property: "dim_to_warm",
                                                 type: "binary",
                                                 value_off: false,
                                                 value_on: true,
