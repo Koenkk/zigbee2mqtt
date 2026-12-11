@@ -10,6 +10,7 @@ import assert from "node:assert";
 import {stringify} from "../../lib/util/stringify";
 import {Controller} from "../../lib/controller";
 import Availability from "../../lib/extension/availability";
+import type Device from "../../lib/model/device";
 import * as settings from "../../lib/util/settings";
 import utils from "../../lib/util/utils";
 
@@ -111,6 +112,8 @@ describe("Extension: Availability", () => {
 
     it("Should publish offline for active device when not seen for 10 minutes", async () => {
         mockMQTTPublishAsync.mockClear();
+        const device = controller.zigbee.resolveEntity(devices.bulb_color.ieeeAddr) as Device;
+        expect(device.available).toBe(true);
         await setTimeAndAdvanceTimers(utils.minutes(5));
         expect(devices.bulb_color.ping).toHaveBeenCalledTimes(0);
 
@@ -121,6 +124,7 @@ describe("Extension: Availability", () => {
             retain: true,
             qos: 1,
         });
+        expect(device.available).toBe(false);
     });
 
     it("Shouldnt do anything for a device when availability: false is set for device", async () => {

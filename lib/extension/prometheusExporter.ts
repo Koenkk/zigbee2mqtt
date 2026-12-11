@@ -44,17 +44,22 @@ export class PrometheusExporter extends Extension {
     #requestQueueLength!: client.Gauge;
     #adapterReceiveZclPayload!: client.Counter;
     #adapterReceiveZdoResponse!: client.Counter;
+    #adapterDataConfirms!: client.Counter;
+    #adapterSendQueueLength!: client.Histogram;
+    #adapterRouteIndications!: client.Counter;
+    #adapterSourceRouteRelays!: client.Histogram;
+    #adapterRouteDiscoveries!: client.Counter;
 
     // Herdsman metric event handler: a single discriminated `metric` event carries all metric types.
     readonly #onMetric = (event: MetricEvent): void => {
         switch (event.type) {
             case MetricType.AdapterSendZclUnicast:
                 this.#adapterSendDuration.observe({type: "zcl_unicast", status: event.status}, event.durationSeconds);
-                this.#deviceMessagesSent.inc({ieee_address: event.ieeeAddr});
+                this.#deviceMessagesSent.inc({ieee_address: event.ieeeAddr, status: event.status});
                 break;
             case MetricType.AdapterSendZdo:
                 this.#adapterSendDuration.observe({type: "zdo", status: event.status}, event.durationSeconds);
-                this.#deviceMessagesSent.inc({ieee_address: event.ieeeAddr});
+                this.#deviceMessagesSent.inc({ieee_address: event.ieeeAddr, status: event.status});
                 break;
             case MetricType.AdapterSendZclGroup:
                 this.#adapterSendDuration.observe({type: "zcl_group", status: event.status}, event.durationSeconds);
@@ -63,7 +68,7 @@ export class PrometheusExporter extends Extension {
                 this.#adapterSendDuration.observe({type: "zcl_broadcast", status: event.status}, event.durationSeconds);
                 break;
             case MetricType.AdapterRetry:
-                this.#adapterRetries.inc({adapter_type: event.adapterType, reason: event.reason});
+                this.#adapterRetries.inc({adapter_type: event.adapterType, reason: event.reason, ieee_address: event.ieeeAddr ?? ""});
                 break;
             case MetricType.AdapterReceiveZclPayload:
                 this.#adapterReceiveZclPayload.inc({cluster_id: String(event.clusterID), was_broadcast: String(event.wasBroadcast)});
@@ -73,6 +78,21 @@ export class PrometheusExporter extends Extension {
                 break;
             case MetricType.RequestQueueLength:
                 this.#requestQueueLength.set({ieee_address: event.ieeeAddr, endpoint_id: String(event.endpointId)}, event.length);
+                break;
+            case MetricType.AdapterDataConfirm:
+                this.#adapterDataConfirms.inc({adapter_type: event.adapterType, status: event.status, ieee_address: event.ieeeAddr});
+                break;
+            case MetricType.AdapterSendQueueLength:
+                this.#adapterSendQueueLength.observe({adapter_type: event.adapterType}, event.length);
+                break;
+            case MetricType.AdapterRouteIndication:
+                this.#adapterRouteIndications.inc({adapter_type: event.adapterType, type: event.indicationType});
+                if (event.relayCount !== undefined) {
+                    this.#adapterSourceRouteRelays.observe({adapter_type: event.adapterType}, event.relayCount);
+                }
+                break;
+            case MetricType.AdapterRouteDiscovery:
+                this.#adapterRouteDiscoveries.inc({adapter_type: event.adapterType});
                 break;
         }
     };
@@ -171,8 +191,8 @@ export class PrometheusExporter extends Extension {
 
         this.#adapterRetries = new client.Counter({
             name: "zigbee2mqtt_adapter_retries_total",
-            help: "Total number of adapter send retries",
-            labelNames: ["adapter_type", "reason"],
+            help: "Total number of adapter send retries, by reason and device",
+            labelNames: ["adapter_type", "reason", "ieee_address"],
             registers: [this.#registry],
         });
 
@@ -199,8 +219,45 @@ export class PrometheusExporter extends Extension {
 
         this.#deviceMessagesSent = new client.Counter({
             name: "zigbee2mqtt_device_messages_sent_total",
-            help: "Total number of Zigbee messages sent to a device (ZCL unicast and ZDO)",
-            labelNames: ["ieee_address"],
+            help: "Total number of Zigbee messages sent to a device (ZCL unicast and ZDO), by outcome",
+            labelNames: ["ieee_address", "status"],
+            registers: [this.#registry],
+        });
+
+        this.#adapterDataConfirms = new client.Counter({
+            name: "zigbee2mqtt_adapter_data_confirms_total",
+            help: "Total number of data confirms the coordinator returned for unicast send attempts, by status and device",
+            labelNames: ["adapter_type", "status", "ieee_address"],
+            registers: [this.#registry],
+        });
+
+        this.#adapterSendQueueLength = new client.Histogram({
+            name: "zigbee2mqtt_adapter_send_queue_length",
+            help: "Number of sends in the adapter's queue, including the current one, observed as each unicast send starts",
+            labelNames: ["adapter_type"],
+            buckets: [1, 2, 3, 4, 6, 8, 12, 16],
+            registers: [this.#registry],
+        });
+
+        this.#adapterRouteIndications = new client.Counter({
+            name: "zigbee2mqtt_adapter_route_indications_total",
+            help: "Total number of routing indications from the coordinator, by type (source_route or many_to_one)",
+            labelNames: ["adapter_type", "type"],
+            registers: [this.#registry],
+        });
+
+        this.#adapterSourceRouteRelays = new client.Histogram({
+            name: "zigbee2mqtt_adapter_source_route_relays",
+            help: "Number of relays on each source route the coordinator records",
+            labelNames: ["adapter_type"],
+            buckets: [0, 1, 2, 3, 4, 5, 6, 8],
+            registers: [this.#registry],
+        });
+
+        this.#adapterRouteDiscoveries = new client.Counter({
+            name: "zigbee2mqtt_adapter_route_discoveries_total",
+            help: "Total number of route discoveries the adapter started",
+            labelNames: ["adapter_type"],
             registers: [this.#registry],
         });
 
@@ -224,13 +281,15 @@ export class PrometheusExporter extends Extension {
 
         this.#deviceAvailability = new client.Gauge({
             name: "zigbee2mqtt_device_availability",
-            help: "Whether a device is currently considered available (1) or not (0), based on last seen and the configured timeout",
+            help: "Whether Zigbee2MQTT's availability check reports a device online (1) or offline (0); only devices with availability enabled",
             labelNames: ["ieee_address"],
             registers: [this.#registry],
             collect() {
                 this.reset();
                 for (const device of exporter.zigbee.devicesIterator(utils.deviceNotCoordinator)) {
-                    this.set({ieee_address: device.ieeeAddr}, exporter.#isAvailable(device) ? 1 : 0);
+                    if (device.available !== undefined && utils.isAvailabilityEnabledForEntity(device, settings.get())) {
+                        this.set({ieee_address: device.ieeeAddr}, device.available ? 1 : 0);
+                    }
                 }
             },
         });
@@ -327,9 +386,9 @@ export class PrometheusExporter extends Extension {
             this.#deviceNetworkAddressChanges.inc({ieee_address: data.device.ieeeAddr});
         });
 
-        this.eventBus.onEntityRemoved(this, (data) => {
+        this.eventBus.onEntityRemoved(this, async (data) => {
             if (!data.entity.isDevice()) return;
-            this.#removeDeviceMetrics(data.entity.ieeeAddr, data.name, data.entity);
+            await this.#removeDeviceMetrics(data.entity.ieeeAddr, data.name, data.entity);
         });
 
         zhMetrics.on("metric", this.#onMetric);
@@ -353,28 +412,19 @@ export class PrometheusExporter extends Extension {
         await super.stop();
     }
 
-    #isAvailable(device: Device): boolean {
-        const availabilityOption = typeof device.options.availability === "object" ? device.options.availability : undefined;
-        const timeoutMinutes =
-            availabilityOption?.timeout ??
-            (this.#isActiveDevice(device) ? settings.get().availability.active.timeout : settings.get().availability.passive.timeout);
-        const lastSeen = device.zh.lastSeen ?? 0;
-        return Date.now() - lastSeen < utils.minutes(timeoutMinutes);
-    }
-
-    #isActiveDevice(device: Device): boolean {
-        return (
-            (device.zh.type === "Router" && device.zh.powerSource !== "Battery") ||
-            (device.zh.powerSource !== undefined && device.zh.powerSource !== "Unknown" && device.zh.powerSource !== "Battery")
-        );
-    }
-
-    #removeDeviceMetrics(ieeeAddr: string, friendlyName: string, entity: Device): void {
+    async #removeDeviceMetrics(ieeeAddr: string, friendlyName: string, entity: Device): Promise<void> {
         const base = {ieee_address: ieeeAddr};
+        // These carry labels besides the device whose values aren't known up front, so match on the device.
+        for (const counter of [this.#deviceMessagesSent, this.#adapterRetries, this.#adapterDataConfirms]) {
+            for (const {labels} of (await counter.get()).values) {
+                if (labels.ieee_address === ieeeAddr) {
+                    counter.remove(labels);
+                }
+            }
+        }
         this.#deviceMessagesReceived.remove(base);
         this.#deviceMessagesFailed.remove({...base, reason: "no_converter"});
         this.#deviceMessagesFailed.remove({...base, reason: "converter_error"});
-        this.#deviceMessagesSent.remove(base);
         this.#deviceJoins.remove(base);
         this.#deviceLeaves.remove(base);
         this.#deviceAnnounces.remove(base);
