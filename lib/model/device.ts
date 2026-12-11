@@ -17,6 +17,8 @@ const LINKQUALITY = new Numeric("linkquality", access.STATE)
 export default class Device {
     public zh: zh.Device;
     public definition?: zhc.Definition;
+    /** The availability the Availability extension last published; undefined until it publishes one. */
+    public available?: boolean;
     private _definitionModelID?: string;
     #isResolvingDefinition?: boolean;
 

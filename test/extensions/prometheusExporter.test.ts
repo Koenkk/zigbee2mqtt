@@ -1,5 +1,5 @@
 // biome-ignore assist/source/organizeImports: import mocks first
-import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
+import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 import * as data from "../mocks/data";
 import {mockLogger} from "../mocks/logger";
 import {flushPromises} from "../mocks/utils";
@@ -199,6 +199,12 @@ describe("Extension: PrometheusExporter", () => {
 
     it("removes device metrics on entity removed", async () => {
         const device = controller.zigbee.resolveEntity(devices.bulb_color.ieeeAddr) as Device;
+        const ieeeAddr = devices.bulb_color.ieeeAddr;
+        // Series whose other labels aren't known up front must go too.
+        zhMetrics.emit("metric", {type: MetricType.AdapterSendZclUnicast, ieeeAddr, status: "failure", durationSeconds: 0.1});
+        zhMetrics.emit("metric", {type: MetricType.AdapterRetry, adapterType: "zstack", ieeeAddr, reason: "MAC_NO_ACK"});
+        zhMetrics.emit("metric", {type: MetricType.AdapterDataConfirm, adapterType: "zstack", ieeeAddr, status: "SUCCESS"});
+        zhMetrics.emit("metric", {type: MetricType.AdapterDataConfirm, adapterType: "zstack", ieeeAddr: "0xother", status: "SUCCESS"});
         controller.eventBus.emitEntityRemoved({entity: device, name: device.name});
         await flushPromises();
 
@@ -210,6 +216,7 @@ describe("Extension: PrometheusExporter", () => {
         try {
             const metrics = await getMetrics();
             expect(metrics).not.toMatch(new RegExp(`ieee_address="${devices.bulb_color.ieeeAddr}"`));
+            expect(metrics).toMatch(/zigbee2mqtt_adapter_data_confirms_total\{[^}]*ieee_address="0xother"[^}]*\} 1/);
         } finally {
             returnDevices.splice(restoreIndex, 0, devices.bulb_color.ieeeAddr);
         }
@@ -300,7 +307,65 @@ describe("Extension: PrometheusExporter", () => {
         zhMetrics.emit("metric", {type: MetricType.AdapterRetry, adapterType: "ember", ieeeAddr: undefined, reason: "timeout"});
 
         const metrics = await getMetrics();
-        expect(metrics).toMatch(/zigbee2mqtt_adapter_retries_total\{[^}]*adapter_type="ember"[^}]*reason="timeout"[^}]*\} 1/);
+        expect(metrics).toMatch(/zigbee2mqtt_adapter_retries_total\{[^}]*adapter_type="ember"[^}]*reason="timeout"[^}]*ieee_address=""[^}]*\} 1/);
+    });
+
+    it("labels adapter retries with the device", async () => {
+        zhMetrics.emit("metric", {type: MetricType.AdapterRetry, adapterType: "zstack", ieeeAddr: devices.bulb_color.ieeeAddr, reason: "MAC_NO_ACK"});
+        const metrics = await getMetrics();
+        expect(metrics).toMatch(
+            new RegExp(`zigbee2mqtt_adapter_retries_total\\{[^}]*reason="MAC_NO_ACK"[^}]*ieee_address="${devices.bulb_color.ieeeAddr}"[^}]*\\} 1`),
+        );
+    });
+
+    it("counts data confirms by status and device", async () => {
+        const ieeeAddr = devices.bulb_color.ieeeAddr;
+        zhMetrics.emit("metric", {type: MetricType.AdapterDataConfirm, adapterType: "zstack", ieeeAddr, status: "SUCCESS"});
+        zhMetrics.emit("metric", {type: MetricType.AdapterDataConfirm, adapterType: "zstack", ieeeAddr, status: "SUCCESS"});
+        zhMetrics.emit("metric", {type: MetricType.AdapterDataConfirm, adapterType: "zstack", ieeeAddr, status: "MAC_NO_ACK"});
+        const metrics = await getMetrics();
+        expect(metrics).toContain(`zigbee2mqtt_adapter_data_confirms_total{adapter_type="zstack",status="SUCCESS",ieee_address="${ieeeAddr}"} 2`);
+        expect(metrics).toContain(`zigbee2mqtt_adapter_data_confirms_total{adapter_type="zstack",status="MAC_NO_ACK",ieee_address="${ieeeAddr}"} 1`);
+    });
+
+    it("observes the adapter send queue length", async () => {
+        zhMetrics.emit("metric", {type: MetricType.AdapterSendQueueLength, adapterType: "zstack", length: 1});
+        zhMetrics.emit("metric", {type: MetricType.AdapterSendQueueLength, adapterType: "zstack", length: 5});
+        const metrics = await getMetrics();
+        expect(metrics).toContain('zigbee2mqtt_adapter_send_queue_length_bucket{le="1",adapter_type="zstack"} 1');
+        expect(metrics).toContain('zigbee2mqtt_adapter_send_queue_length_bucket{le="6",adapter_type="zstack"} 2');
+        expect(metrics).toContain('zigbee2mqtt_adapter_send_queue_length_count{adapter_type="zstack"} 2');
+    });
+
+    it("counts route indications by type and observes source route relays", async () => {
+        zhMetrics.emit("metric", {
+            type: MetricType.AdapterRouteIndication,
+            adapterType: "zstack",
+            indicationType: "source_route",
+            networkAddress: 1,
+            ieeeAddr: undefined,
+            relayCount: 2,
+        });
+        zhMetrics.emit("metric", {
+            type: MetricType.AdapterRouteIndication,
+            adapterType: "zstack",
+            indicationType: "many_to_one",
+            networkAddress: 2,
+            ieeeAddr: devices.bulb_color.ieeeAddr,
+            relayCount: undefined,
+        });
+        const metrics = await getMetrics();
+        expect(metrics).toContain('zigbee2mqtt_adapter_route_indications_total{adapter_type="zstack",type="source_route"} 1');
+        expect(metrics).toContain('zigbee2mqtt_adapter_route_indications_total{adapter_type="zstack",type="many_to_one"} 1');
+        expect(metrics).toContain('zigbee2mqtt_adapter_source_route_relays_bucket{le="1",adapter_type="zstack"} 0');
+        expect(metrics).toContain('zigbee2mqtt_adapter_source_route_relays_bucket{le="2",adapter_type="zstack"} 1');
+        expect(metrics).toContain('zigbee2mqtt_adapter_source_route_relays_count{adapter_type="zstack"} 1');
+    });
+
+    it("counts route discoveries", async () => {
+        zhMetrics.emit("metric", {type: MetricType.AdapterRouteDiscovery, adapterType: "zstack", networkAddress: 1});
+        const metrics = await getMetrics();
+        expect(metrics).toContain('zigbee2mqtt_adapter_route_discoveries_total{adapter_type="zstack"} 1');
     });
 
     it("increments adapter receive zcl payload counter via adapter metrics event", async () => {
@@ -347,6 +412,16 @@ describe("Extension: PrometheusExporter", () => {
         expect(metrics).toMatch(new RegExp(`zigbee2mqtt_device_messages_sent_total\\{[^}]*ieee_address="${devices.bulb_color.ieeeAddr}"[^}]*\\} 1`));
     });
 
+    it("labels sent messages with their status", async () => {
+        const ieeeAddr = devices.bulb_color.ieeeAddr;
+        zhMetrics.emit("metric", {type: MetricType.AdapterSendZclUnicast, ieeeAddr, status: "success", durationSeconds: 0.1});
+        zhMetrics.emit("metric", {type: MetricType.AdapterSendZclUnicast, ieeeAddr, status: "failure", durationSeconds: 0.1});
+        zhMetrics.emit("metric", {type: MetricType.AdapterSendZdo, ieeeAddr, clusterId: 0x0031, status: "failure", durationSeconds: 0.1});
+        const metrics = await getMetrics();
+        expect(metrics).toContain(`zigbee2mqtt_device_messages_sent_total{ieee_address="${ieeeAddr}",status="success"} 1`);
+        expect(metrics).toContain(`zigbee2mqtt_device_messages_sent_total{ieee_address="${ieeeAddr}",status="failure"} 2`);
+    });
+
     it("labels sent messages with the ieee address for unresolved devices", async () => {
         const unknownIeee = "0xffffffffffffffff";
         zhMetrics.emit("metric", {type: MetricType.AdapterSendZclUnicast, ieeeAddr: unknownIeee, status: "success", durationSeconds: 0.1});
@@ -369,62 +444,55 @@ describe("Extension: PrometheusExporter", () => {
         );
     });
 
-    it("exposes device availability gauge, reflecting the configured timeout", async () => {
-        // Stale device -> offline
-        const staleMetrics = await getMetrics();
-        expect(staleMetrics).toMatch(new RegExp(`zigbee2mqtt_device_availability\\{[^}]*ieee_address="${devices.bulb_color.ieeeAddr}"[^}]*\\} 0`));
-
-        // Just seen -> online
+    it("omits the last seen gauge for devices never seen", async () => {
         const originalLastSeen = devices.bulb_color.lastSeen;
-        devices.bulb_color.lastSeen = Date.now();
+        devices.bulb_color.lastSeen = undefined;
 
         try {
-            const freshMetrics = await getMetrics();
-            expect(freshMetrics).toMatch(
-                new RegExp(`zigbee2mqtt_device_availability\\{[^}]*ieee_address="${devices.bulb_color.ieeeAddr}"[^}]*\\} 1`),
+            const metrics = await getMetrics();
+            expect(metrics).not.toMatch(
+                new RegExp(`zigbee2mqtt_device_last_seen_timestamp_seconds\\{[^}]*ieee_address="${devices.bulb_color.ieeeAddr}"`),
             );
         } finally {
             devices.bulb_color.lastSeen = originalLastSeen;
         }
     });
 
-    it("computes availability across power sources, per-device timeout override and missing last seen", async () => {
-        const thermostat = devices.TS0601_thermostat.ieeeAddr; // active: EndDevice on mains
-        const battery = devices.WSDCGQ11LM.ieeeAddr; // passive: EndDevice on battery
+    describe("device availability gauge", () => {
+        const availabilityLine = (ieee: string): RegExp => new RegExp(`zigbee2mqtt_device_availability\\{[^}]*ieee_address="${ieee}"[^}]*\\} (\\d)`);
+        let device: Device;
+        let originalEnabled: boolean;
 
-        // Non-router device with no power source and no last seen -> passive, exercises the undefined branches.
-        const noPowerDevice = devices.TS0601_switch;
-        const originalPowerSource = noPowerDevice.powerSource;
-        const originalNoPowerLastSeen = noPowerDevice.lastSeen;
-        noPowerDevice.powerSource = undefined;
-        noPowerDevice.lastSeen = undefined;
+        beforeEach(() => {
+            device = controller.zigbee.resolveEntity(devices.bulb_color.ieeeAddr) as Device;
+            originalEnabled = settings.get().availability.enabled;
+        });
 
-        // Device with a per-device availability timeout override.
-        const overrideIeee = devices.bulb_2.ieeeAddr;
-        const overrideSettings = settings.get().devices[overrideIeee];
-        const originalAvailability = overrideSettings?.availability;
-        settings.set(["devices", overrideIeee, "availability"], {timeout: 10});
+        afterEach(() => {
+            device.available = undefined;
+            settings.set(["availability", "enabled"], originalEnabled);
+        });
 
-        returnDevices.push(thermostat, battery, noPowerDevice.ieeeAddr, overrideIeee);
+        it("reports what the Availability extension published, not a recalculation from last seen", async () => {
+            settings.set(["availability", "enabled"], true);
+            // A stale last seen alone must not make the device offline.
+            device.available = true;
+            expect((await getMetrics()).match(availabilityLine(device.ieeeAddr))?.[1]).toBe("1");
 
-        try {
-            const metrics = await getMetrics();
-            expect(metrics).toMatch(new RegExp(`zigbee2mqtt_device_availability\\{[^}]*ieee_address="${thermostat}"[^}]*\\} [01]`));
-            expect(metrics).toMatch(new RegExp(`zigbee2mqtt_device_availability\\{[^}]*ieee_address="${battery}"[^}]*\\} 0`));
-            expect(metrics).toMatch(new RegExp(`zigbee2mqtt_device_availability\\{[^}]*ieee_address="${noPowerDevice.ieeeAddr}"[^}]*\\} 0`));
-            expect(metrics).toMatch(new RegExp(`zigbee2mqtt_device_availability\\{[^}]*ieee_address="${overrideIeee}"[^}]*\\} 0`));
-        } finally {
-            noPowerDevice.powerSource = originalPowerSource;
-            noPowerDevice.lastSeen = originalNoPowerLastSeen;
-            for (const ieee of [thermostat, battery, noPowerDevice.ieeeAddr, overrideIeee]) {
-                returnDevices.splice(returnDevices.indexOf(ieee), 1);
-            }
-            if (originalAvailability === undefined) {
-                delete settings.get().devices[overrideIeee].availability;
-            } else {
-                settings.get().devices[overrideIeee].availability = originalAvailability;
-            }
-        }
+            device.available = false;
+            expect((await getMetrics()).match(availabilityLine(device.ieeeAddr))?.[1]).toBe("0");
+        });
+
+        it("omits devices the Availability extension hasn't published for", async () => {
+            settings.set(["availability", "enabled"], true);
+            expect(await getMetrics()).not.toMatch(availabilityLine(device.ieeeAddr));
+        });
+
+        it("omits devices with availability disabled", async () => {
+            settings.set(["availability", "enabled"], false);
+            device.available = true;
+            expect(await getMetrics()).not.toMatch(availabilityLine(device.ieeeAddr));
+        });
     });
 
     it("exposes mqtt connected gauge reflecting connection state", async () => {
