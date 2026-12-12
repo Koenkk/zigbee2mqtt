@@ -105,6 +105,8 @@ export default class Groups extends Extension {
                 delete this.lastOptimisticState[entity.ID];
 
                 const groupsToPublish = new Set<Group>();
+                const filterPayload = (exposes: zhc.Expose[]): KeyValue =>
+                    Object.fromEntries(Object.entries(payload).filter(([key, value]) => STATE_PROPERTIES[key](value, exposes)));
 
                 for (const member of entity.zh.members) {
                     const device = this.zigbee.resolveEntity(member.getDevice()) as Device;
@@ -113,15 +115,7 @@ export default class Groups extends Extension {
                         continue;
                     }
 
-                    const exposes = device.exposes();
-                    const memberPayload: KeyValue = {};
-
-                    for (const key of payloadKeys) {
-                        if (STATE_PROPERTIES[key](payload[key], exposes)) {
-                            memberPayload[key] = payload[key];
-                        }
-                    }
-
+                    const memberPayload = filterPayload(device.exposes());
                     const endpointName = device.endpointName(member);
 
                     if (endpointName) {
@@ -143,7 +137,11 @@ export default class Groups extends Extension {
                 groupsToPublish.delete(entity);
 
                 for (const group of groupsToPublish) {
-                    await this.publishEntityState(group, payload, reason);
+                    const groupPayload = filterPayload([...group.membersDevices()].flatMap((d) => d.exposes()));
+
+                    if (Object.keys(groupPayload).length) {
+                        await this.publishEntityState(group, groupPayload, reason);
+                    }
                 }
             }
         }
