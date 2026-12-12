@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  zigbee-herdsman: 11.4.0
+  zigbee-herdsman: 11.4.1
 
 importers:
 
@@ -57,8 +57,8 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       zigbee-herdsman:
-        specifier: 11.4.0
-        version: 11.4.0(supports-color@7.2.0)
+        specifier: 11.4.1
+        version: 11.4.1(supports-color@7.2.0)
       zigbee-herdsman-converters:
         specifier: 26.141.0
         version: 26.141.0(supports-color@7.2.0)
@@ -1294,12 +1294,12 @@ packages:
     resolution: {integrity: sha512-XaQFvi/2uyICitw398cBjEFH2jtsfxz0HXeM3PBpXfUAvFffYecM71Xu8rjxsYqqQRDlMR06inDOx5zIhI6DNg==}
     engines: {node: ^22.2.0 || ^24 || <=26.2}
 
-  zigbee-herdsman@11.4.0:
-    resolution: {integrity: sha512-SMFIXSXdyJPJkHAqXy/w8pZaIEDamarukw5DYl0q82jSg5Gtqsy1sof8WkbP/Jst1fizE1LLmgqj3/IExF0PeA==}
-    engines: {node: ^22.2.0 || ^24 || <=26.2}
+  zigbee-herdsman@11.4.1:
+    resolution: {integrity: sha512-Iu0Lx0koM9XgQfobIdxPJXdtGmYpKThjWc55tbGS5G79HEOQK4N81WFwgYYHOVLsN2K7bp9Ejle3M9Iseq7tMw==}
+    engines: {node: ^22.2.0 || ^24 || ^26.13}
 
-  zigbee-on-host@0.3.3:
-    resolution: {integrity: sha512-13CiQQ2iBwsB3MCGsBOQiWY3EwYiiQ1EM49eay0VnPxD9QJ+XRllUNtsMYUfTX47tICRS/GrhMk054yDLf8EpQ==}
+  zigbee-on-host@0.3.4:
+    resolution: {integrity: sha512-TLE8LsnBCrh6Rjzt8qRv5OLxBCqunIa7nNVyQNVkkQbAPMcy5CQj9LsINuffYka2q8T0C3ownAOwh7V9yxQ4aA==}
     engines: {node: '>=22.12.0'}
 
   zigbee2mqtt-frontend@0.9.21:
@@ -2293,11 +2293,11 @@ snapshots:
     dependencies:
       iconv-lite: 0.7.3
       semver: 7.8.6
-      zigbee-herdsman: 11.4.0(supports-color@7.2.0)
+      zigbee-herdsman: 11.4.1(supports-color@7.2.0)
     transitivePeerDependencies:
       - supports-color
 
-  zigbee-herdsman@11.4.0(supports-color@7.2.0):
+  zigbee-herdsman@11.4.1(supports-color@7.2.0):
     dependencies:
       '@date-fns/tz': 1.5.0
       '@serialport/bindings-cpp': 13.0.1(supports-color@7.2.0)
@@ -2307,11 +2307,11 @@ snapshots:
       debounce: 4.0.0
       fast-deep-equal: 3.1.3
       slip: 1.0.2
-      zigbee-on-host: 0.3.3
+      zigbee-on-host: 0.3.4
     transitivePeerDependencies:
       - supports-color
 
-  zigbee-on-host@0.3.3: {}
+  zigbee-on-host@0.3.4: {}
 
   zigbee2mqtt-frontend@0.9.21: {}
 
