@@ -89,14 +89,18 @@ export default class Groups extends Extension {
                 if (endpoint) {
                     /* v8 ignore stop */
                     for (const group of groups) {
-                        if (
-                            group.zh.hasMember(endpoint) &&
-                            !equals(this.lastOptimisticState[group.ID], payload) &&
-                            this.shouldPublishPayloadForGroup(group, payload)
-                        ) {
-                            this.lastOptimisticState[group.ID] = payload;
+                        if (group.zh.hasMember(endpoint)) {
+                            const groupPayload = this.filterPayloadForExposes(payload, this.getGroupExposes(group));
 
-                            await this.publishEntityState(group, payload, reason);
+                            if (
+                                Object.keys(groupPayload).length > 0 &&
+                                !equals(this.lastOptimisticState[group.ID], groupPayload) &&
+                                this.shouldPublishPayloadForGroup(group, groupPayload)
+                            ) {
+                                this.lastOptimisticState[group.ID] = groupPayload;
+
+                                await this.publishEntityState(group, groupPayload, reason);
+                            }
                         }
                     }
                 }
@@ -113,15 +117,7 @@ export default class Groups extends Extension {
                         continue;
                     }
 
-                    const exposes = device.exposes();
-                    const memberPayload: KeyValue = {};
-
-                    for (const key of payloadKeys) {
-                        if (STATE_PROPERTIES[key](payload[key], exposes)) {
-                            memberPayload[key] = payload[key];
-                        }
-                    }
-
+                    const memberPayload = this.filterPayloadForExposes(payload, device.exposes());
                     const endpointName = device.endpointName(member);
 
                     if (endpointName) {
@@ -131,10 +127,12 @@ export default class Groups extends Extension {
                         }
                     }
 
-                    await this.publishEntityState(device, memberPayload, reason);
+                    if (Object.keys(memberPayload).length > 0) {
+                        await this.publishEntityState(device, memberPayload, reason);
+                    }
 
                     for (const zigbeeGroup of groups) {
-                        if (zigbeeGroup.zh.hasMember(member) && this.shouldPublishPayloadForGroup(zigbeeGroup, payload)) {
+                        if (zigbeeGroup.zh.hasMember(member)) {
                             groupsToPublish.add(zigbeeGroup);
                         }
                     }
@@ -143,10 +141,38 @@ export default class Groups extends Extension {
                 groupsToPublish.delete(entity);
 
                 for (const group of groupsToPublish) {
-                    await this.publishEntityState(group, payload, reason);
+                    const groupPayload = this.filterPayloadForExposes(payload, this.getGroupExposes(group));
+
+                    if (Object.keys(groupPayload).length > 0 && this.shouldPublishPayloadForGroup(group, groupPayload)) {
+                        await this.publishEntityState(group, groupPayload, reason);
+                    }
                 }
             }
         }
+    }
+
+    private filterPayloadForExposes(payload: KeyValue, exposes: zhc.Expose[]): KeyValue {
+        const filtered: KeyValue = {};
+
+        for (const key of Object.keys(payload)) {
+            if (STATE_PROPERTIES[key]?.(payload[key], exposes)) {
+                filtered[key] = payload[key];
+            }
+        }
+
+        return filtered;
+    }
+
+    private getGroupExposes(group: Group): zhc.Expose[] {
+        const exposes: zhc.Expose[] = [];
+
+        for (const device of group.membersDevices()) {
+            if (!device.options.disabled) {
+                exposes.push(...device.exposes());
+            }
+        }
+
+        return exposes;
     }
 
     private shouldPublishPayloadForGroup(group: Group, payload: KeyValue): boolean {

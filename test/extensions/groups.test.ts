@@ -860,4 +860,40 @@ describe("Extension: Groups", () => {
             qos: 0,
         });
     });
+
+    it("Should not propagate unsupported color properties to brightness-only devices or overlapping groups", async () => {
+        const bulbColor = devices.bulb_color;
+        const dimmer = devices.InovelliVZM31SN;
+        const mixedGroup = groups.group_1;
+        const dimmerGroup = groups.group_2;
+        mixedGroup.members.push(bulbColor.getEndpoint(1)!);
+        mixedGroup.members.push(dimmer.getEndpoint(1)!);
+        dimmerGroup.members.push(dimmer.getEndpoint(1)!);
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({color_temp: 180}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb_color", stringify({color_mode: "color_temp", color_temp: 180}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({color_mode: "color_temp", color_temp: 180}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith(`zigbee2mqtt/${dimmer.ieeeAddr}`, expect.anything(), expect.anything());
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/group_2", expect.anything(), expect.anything());
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({brightness: 120, color_temp: 200}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(`zigbee2mqtt/${dimmer.ieeeAddr}`, stringify({brightness_1: 120, state_1: "ON"}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_2", stringify({brightness: 120, state: "ON"}), {
+            retain: false,
+            qos: 0,
+        });
+    });
 });
