@@ -155,7 +155,7 @@ export default class Groups extends Extension {
         const filtered: KeyValue = {};
 
         for (const key of Object.keys(payload)) {
-            if (STATE_PROPERTIES[key]?.(payload[key], exposes)) {
+            if (STATE_PROPERTIES[key](payload[key], exposes)) {
                 filtered[key] = payload[key];
             }
         }

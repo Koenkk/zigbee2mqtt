@@ -895,5 +895,16 @@ describe("Extension: Groups", () => {
             retain: false,
             qos: 0,
         });
+
+        // Disabled color member should not contribute color capabilities to group exposes.
+        settings.set(["devices", bulbColor.ieeeAddr, "disabled"], true);
+        controller.state.clear();
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_2/set", stringify({brightness: 150}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({brightness: 150, state: "ON"}), {
+            retain: false,
+            qos: 0,
+        });
     });
 });
