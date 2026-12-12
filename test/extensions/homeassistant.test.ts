@@ -3844,4 +3844,38 @@ describe("Extension: HomeAssistant", () => {
 
         await vi.waitFor(() => controller.getExtension("HomeAssistant") === undefined);
     });
+
+    it("Should preserve discovery names when multiple sensors share the same device_class", async () => {
+        const entity = getZ2MEntity(devices.bulb);
+        assert(entity.isDevice());
+        const definition = entity.definition;
+        assert(definition);
+        const originalExposes = definition.exposes;
+        const energyTotal = new zhc.Numeric("energy", zhc.access.STATE).withUnit("kWh").withLabel("Energy total");
+        const energyPhaseA = new zhc.Numeric("energy_phase_a", zhc.access.STATE).withUnit("kWh").withLabel("Energy phase A");
+        definition.exposes = (device, options) => {
+            const exposes = typeof originalExposes === "function" ? originalExposes(device, options) : originalExposes;
+            return [...exposes, energyTotal, energyPhaseA];
+        };
+
+        try {
+            await resetExtension();
+
+            const totalCall = mockMQTTPublishAsync.mock.calls.find((call) => call[0] === `homeassistant/sensor/${entity.ieeeAddr}/energy/config`);
+            const phaseACall = mockMQTTPublishAsync.mock.calls.find(
+                (call) => call[0] === `homeassistant/sensor/${entity.ieeeAddr}/energy_phase_a/config`,
+            );
+            assert(totalCall);
+            assert(phaseACall);
+
+            const totalPayload = JSON.parse(totalCall[1]);
+            const phaseAPayload = JSON.parse(phaseACall[1]);
+            expect(totalPayload.device_class).toBe("energy");
+            expect(totalPayload.name).toBe("Energy total");
+            expect(phaseAPayload.device_class).toBe("energy");
+            expect(phaseAPayload.name).toBe("Energy phase A");
+        } finally {
+            definition.exposes = originalExposes;
+        }
+    });
 });

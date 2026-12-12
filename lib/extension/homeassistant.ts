@@ -13,6 +13,7 @@ interface DiscoveryEntry {
     object_id: string;
     discovery_payload: KeyValue;
     endpoint?: Zh.Endpoint;
+    keepNameIfDuplicateDeviceClass?: boolean;
 }
 
 interface Discovered {
@@ -1534,7 +1535,7 @@ export class HomeAssistant extends Extension {
             // This is intentionally an undefined-only check to distinguish it from an null value.
 
             if (entry.discovery_payload.device_class && firstExpose.homeassistant?.name === undefined) {
-                delete entry.discovery_payload.name;
+                entry.keepNameIfDuplicateDeviceClass = true;
             }
 
             entry.endpoint = entity.isDevice() ? entity.endpoint(endpointName) : undefined;
@@ -1750,6 +1751,26 @@ export class HomeAssistant extends Extension {
                 },
             };
             configs.push(updateSensor);
+        }
+
+        const deviceClassCounts = new Map<string, number>();
+
+        for (const config of configs) {
+            if (config.discovery_payload.device_class) {
+                const key = `${config.type}:${config.discovery_payload.device_class}`;
+                deviceClassCounts.set(key, (deviceClassCounts.get(key) ?? 0) + 1);
+            }
+        }
+
+        for (const config of configs) {
+            if (config.keepNameIfDuplicateDeviceClass) {
+                delete config.keepNameIfDuplicateDeviceClass;
+                const key = `${config.type}:${config.discovery_payload.device_class}`;
+
+                if ((deviceClassCounts.get(key) ?? 0) === 1) {
+                    delete config.discovery_payload.name;
+                }
+            }
         }
 
         // Discover scenes.
