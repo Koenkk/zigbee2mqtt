@@ -1767,7 +1767,7 @@ export class HomeAssistant extends Extension {
                 delete config.keepNameIfDuplicateDeviceClass;
                 const key = `${config.type}:${config.discovery_payload.device_class}`;
 
-                if ((deviceClassCounts.get(key) ?? 0) === 1) {
+                if (deviceClassCounts.get(key) === 1) {
                     delete config.discovery_payload.name;
                 }
             }
