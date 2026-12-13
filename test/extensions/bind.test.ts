@@ -857,6 +857,23 @@ describe("Extension: Bind", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bridge/devices", expect.any(String), {retain: true});
     });
 
+    it("responds with error when clearing bindings fails", async () => {
+        const device = devices.remote;
+
+        device.mockClear();
+        device.clearAllBindings.mockRejectedValueOnce(new Error("Status 'NOT_SUPPORTED'"));
+        mockMQTTEvents.message("zigbee2mqtt/bridge/request/device/binds/clear", stringify({transaction: "1234", target: "remote"}));
+        await flushPromises();
+
+        expect(device.clearAllBindings).toHaveBeenCalledTimes(1);
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+            "zigbee2mqtt/bridge/response/device/binds/clear",
+            stringify({data: {}, status: "error", error: "Failed to clear bindings (Status 'NOT_SUPPORTED')", transaction: "1234"}),
+            {},
+        );
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/bridge/devices", expect.any(String), {retain: true});
+    });
+
     it("throw on invalid clears bindings payload", async () => {
         const device = devices.remote;
 

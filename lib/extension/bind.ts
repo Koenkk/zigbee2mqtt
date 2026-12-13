@@ -298,7 +298,12 @@ export default class Bind extends Extension {
             // this list is raw (not resolved) to allow clearing any specific target (not only currently known)
             const eui64List = message.ieee_list ?? ["0xffffffffffffffff"];
 
-            await target.zh.clearAllBindings(eui64List);
+            try {
+                await target.zh.clearAllBindings(eui64List);
+            } catch (error) {
+                await this.publishResponse("binds/clear", message, {}, `Failed to clear bindings (${(error as Error).message})`);
+                return;
+            }
 
             const responseData: Zigbee2MQTTAPI["bridge/response/device/binds/clear"] = {
                 target: message.target,
