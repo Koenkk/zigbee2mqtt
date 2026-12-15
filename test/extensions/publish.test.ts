@@ -311,38 +311,38 @@ describe("Extension: Publish", () => {
     it("Should publish messages to zigbee devices with color xy", async () => {
         const device = devices.bulb_color;
         const endpoint = device.getEndpoint(1)!;
-        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 100, y: 50}}));
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 0.5, y: 0.25}}));
         await flushPromises();
         expect(endpoint.command).toHaveBeenCalledTimes(1);
         expect(endpoint.command).toHaveBeenCalledWith(
             "lightingColorCtrl",
             "moveToColor",
-            {colorx: 6553500, colory: 3276750, transtime: 0, optionsMask: 0, optionsOverride: 0},
+            {colorx: 32768, colory: 16384, transtime: 0, optionsMask: 0, optionsOverride: 0},
             {},
         );
         expect(mockMQTTPublishAsync).toHaveBeenCalledTimes(1);
         expect(mockMQTTPublishAsync.mock.calls[0][0]).toStrictEqual("zigbee2mqtt/bulb_color");
-        expect(JSON.parse(mockMQTTPublishAsync.mock.calls[0][1])).toStrictEqual({color_mode: "xy", color: {x: 100, y: 50}});
+        expect(JSON.parse(mockMQTTPublishAsync.mock.calls[0][1])).toStrictEqual({color_mode: "xy", color: {x: 0.5, y: 0.25}});
         expect(mockMQTTPublishAsync.mock.calls[0][2]).toStrictEqual({qos: 0, retain: false});
     });
 
     it("Should publish messages to zigbee devices with color xy and state", async () => {
         const device = devices.bulb_color;
         const endpoint = device.getEndpoint(1)!;
-        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 100, y: 50}, state: "ON"}));
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 0.5, y: 0.25}, state: "ON"}));
         await flushPromises();
         expect(endpoint.command).toHaveBeenCalledTimes(2);
         expect(endpoint.command).toHaveBeenCalledWith("genOnOff", "on", {}, {});
         expect(endpoint.command).toHaveBeenCalledWith(
             "lightingColorCtrl",
             "moveToColor",
-            {colorx: 6553500, colory: 3276750, transtime: 0, optionsMask: 0, optionsOverride: 0},
+            {colorx: 32768, colory: 16384, transtime: 0, optionsMask: 0, optionsOverride: 0},
             {},
         );
         expect(mockMQTTPublishAsync).toHaveBeenCalledTimes(1);
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
             "zigbee2mqtt/bulb_color",
-            stringify({color_mode: "xy", color: {x: 100, y: 50}, state: "ON"}),
+            stringify({color_mode: "xy", color: {x: 0.5, y: 0.25}, state: "ON"}),
             {retain: false, qos: 0},
         );
     });
@@ -350,7 +350,7 @@ describe("Extension: Publish", () => {
     it("Should publish messages to zigbee devices with color xy and brightness", async () => {
         const device = devices.bulb_color;
         const endpoint = device.getEndpoint(1)!;
-        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 100, y: 50}, brightness: 20}));
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 0.5, y: 0.25}, brightness: 20}));
         await flushPromises();
         expect(endpoint.command).toHaveBeenCalledTimes(2);
         expect(endpoint.command).toHaveBeenCalledWith(
@@ -362,13 +362,13 @@ describe("Extension: Publish", () => {
         expect(endpoint.command).toHaveBeenCalledWith(
             "lightingColorCtrl",
             "moveToColor",
-            {colorx: 6553500, colory: 3276750, transtime: 0, optionsMask: 0, optionsOverride: 0},
+            {colorx: 32768, colory: 16384, transtime: 0, optionsMask: 0, optionsOverride: 0},
             {},
         );
         expect(mockMQTTPublishAsync).toHaveBeenCalledTimes(1);
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
             "zigbee2mqtt/bulb_color",
-            stringify({color_mode: "xy", color: {x: 100, y: 50}, state: "ON", brightness: 20}),
+            stringify({color_mode: "xy", color: {x: 0.5, y: 0.25}, state: "ON", brightness: 20}),
             {retain: false, qos: 0},
         );
     });
@@ -376,7 +376,7 @@ describe("Extension: Publish", () => {
     it("Should publish messages to zigbee devices with color xy, brightness and state on", async () => {
         const device = devices.bulb_color;
         const endpoint = device.getEndpoint(1)!;
-        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 100, y: 50}, brightness: 20, state: "ON"}));
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 0.5, y: 0.25}, brightness: 20, state: "ON"}));
         await flushPromises();
         expect(endpoint.command).toHaveBeenCalledTimes(2);
         expect(endpoint.command).toHaveBeenCalledWith(
@@ -388,13 +388,13 @@ describe("Extension: Publish", () => {
         expect(endpoint.command).toHaveBeenCalledWith(
             "lightingColorCtrl",
             "moveToColor",
-            {colorx: 6553500, colory: 3276750, transtime: 0, optionsMask: 0, optionsOverride: 0},
+            {colorx: 32768, colory: 16384, transtime: 0, optionsMask: 0, optionsOverride: 0},
             {},
         );
         expect(mockMQTTPublishAsync).toHaveBeenCalledTimes(1);
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
             "zigbee2mqtt/bulb_color",
-            stringify({color: {x: 100, y: 50}, state: "ON", brightness: 20, color_mode: "xy"}),
+            stringify({color: {x: 0.5, y: 0.25}, state: "ON", brightness: 20, color_mode: "xy"}),
             {retain: false, qos: 0},
         );
     });
@@ -402,21 +402,21 @@ describe("Extension: Publish", () => {
     it("Should publish messages to zigbee devices with color xy, brightness and state off", async () => {
         const device = devices.bulb_color;
         const endpoint = device.getEndpoint(1)!;
-        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 100, y: 50}, brightness: 20, state: "OFF"}));
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({color: {x: 0.5, y: 0.25}, brightness: 20, state: "OFF"}));
         await flushPromises();
         expect(endpoint.command).toHaveBeenCalledTimes(2);
         expect(endpoint.command).toHaveBeenNthCalledWith(
             1,
             "lightingColorCtrl",
             "moveToColor",
-            {colorx: 6553500, colory: 3276750, transtime: 0, optionsMask: 0, optionsOverride: 0},
+            {colorx: 32768, colory: 16384, transtime: 0, optionsMask: 0, optionsOverride: 0},
             {},
         );
         expect(endpoint.command).toHaveBeenNthCalledWith(2, "genOnOff", "off", {}, {});
         expect(mockMQTTPublishAsync).toHaveBeenCalledTimes(1);
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
             "zigbee2mqtt/bulb_color",
-            stringify({color_mode: "xy", color: {x: 100, y: 50}, state: "OFF"}),
+            stringify({color_mode: "xy", color: {x: 0.5, y: 0.25}, state: "OFF"}),
             {retain: false, qos: 0},
         );
     });
