@@ -302,6 +302,8 @@ export default class Bind extends Extension {
                 await target.zh.clearAllBindings(eui64List);
             } catch (error) {
                 await this.publishResponse("binds/clear", message, {}, `Failed to clear bindings (${(error as Error).message})`);
+                // biome-ignore lint/style/noNonNullAssertion: always using Error
+                logger.debug((error as Error).stack!);
                 return;
             }
 
