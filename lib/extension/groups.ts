@@ -1,6 +1,5 @@
 import assert from "node:assert";
 import bind from "bind-decorator";
-import equals from "fast-deep-equal/es6";
 import Device from "../model/device";
 import Group from "../model/group";
 import type {Zigbee2MQTTAPI, Zigbee2MQTTResponseEndpoints} from "../types/api";
@@ -25,7 +24,6 @@ interface ParsedMQTTMessage {
 
 export default class Groups extends Extension {
     #topicRegex = new RegExp(`^${settings.get().mqtt.base_topic}/bridge/request/group/members/(remove|add|remove_all)$`);
-    private lastOptimisticState: {[s: string]: KeyValue} = {};
 
     // biome-ignore lint/suspicious/useAwait: API
     override async start(): Promise<void> {
@@ -83,18 +81,13 @@ export default class Groups extends Extension {
                                 [...group.membersDevices()].flatMap((d) => d.exposes()),
                             );
 
-                            if (Object.keys(groupPayload).length && !equals(this.lastOptimisticState[group.ID], groupPayload)) {
-                                this.lastOptimisticState[group.ID] = groupPayload;
-
+                            if (Object.keys(groupPayload).length && !utils.equalsPartial(this.state.get(group), groupPayload)) {
                                 await this.publishEntityState(group, groupPayload, reason);
                             }
                         }
                     }
                 }
             } else {
-                // Invalidate the last optimistic group state when group state is changed directly.
-                delete this.lastOptimisticState[entity.ID];
-
                 const groupsToPublish = new Set<Group>();
 
                 for (const member of entity.zh.members) {

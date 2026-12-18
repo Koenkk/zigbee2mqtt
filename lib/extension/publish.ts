@@ -13,7 +13,7 @@ let topicGetSetRegex: RegExp;
 // Used by `publish.test.ts` to reload regex when changing `mqtt.base_topic`.
 export const loadTopicGetSetRegex = (): void => {
     // Only exclude the bridge namespace itself; device names may legitimately start with "bridge"
-    topicGetSetRegex = new RegExp(`^${settings.get().mqtt.base_topic}/(?!bridge/)(.+?)/(get|set)(?:/(.+))?$`);
+    topicGetSetRegex = new RegExp(`^${settings.get().mqtt.base_topic}/(?!bridge/)(.+?)/(request/)?(get|set)(?:/(.+))?$`);
 };
 
 const STATE_VALUES: ReadonlyArray<string> = ["on", "off", "toggle", "open", "close", "stop", "lock", "unlock"];
@@ -24,6 +24,7 @@ interface ParsedTopic {
     endpoint: string | undefined;
     attribute: string;
     type: "get" | "set";
+    isRequest: boolean;
 }
 
 export default class Publish extends Extension {
@@ -39,6 +40,7 @@ export default class Publish extends Extension {
         // - <base_topic>/device_name/set/attribute (default endpoint used)
         // - <base_topic>/device_name/endpoint/set (attribute is defined in the payload)
         // - <base_topic>/device_name/endpoint/set/attribute (payload is the value)
+        // Each of these also accepts 'request/set', which publishes a response to <base_topic>/device_name/response/set.
 
         // Make the rough split on get/set keyword.
         // Before the get/set is the device name and optional endpoint name.
@@ -50,11 +52,11 @@ export default class Publish extends Extension {
         }
 
         const deviceNameAndEndpoint = match[1];
-        const attribute = match[3];
+        const attribute = match[4];
 
         // Now parse the device/group name, and endpoint name
         const entity = this.zigbee.resolveEntityAndEndpoint(deviceNameAndEndpoint);
-        return {ID: entity.ID, endpoint: entity.endpointID, type: match[2] as "get" | "set", attribute: attribute};
+        return {ID: entity.ID, endpoint: entity.endpointID, type: match[3] as "get" | "set", attribute: attribute, isRequest: match[2] !== undefined};
     }
 
     parseMessage(parsedTopic: ParsedTopic, data: eventdata.MQTTMessage): KeyValue | undefined {
@@ -130,6 +132,10 @@ export default class Publish extends Extension {
             return;
         }
 
+        // On 'request/' topics, 'transaction' only correlates the response with the request (same as the bridge API).
+        const transaction = message.transaction;
+        if (parsedTopic.isRequest) delete message.transaction;
+
         const device = re instanceof Device ? re.zh : undefined;
         const entitySettings = re.options;
         const entityState = this.state.get(re);
@@ -173,6 +179,7 @@ export default class Publish extends Extension {
         const endpointNames = re instanceof Device ? re.getEndpointNames() : [];
         const propertyEndpointRegex = new RegExp(`^(.*?)_(${endpointNames.join("|")})$`);
         let scenesChanged = false;
+        const errors: Record<string, string> = {};
 
         for (const entry of entries) {
             let key = entry[0];
@@ -207,6 +214,7 @@ export default class Publish extends Extension {
 
             if (!converter) {
                 logger.error(`No converter available for '${key}' on '${re.name}': (${stringify(message[key])})`);
+                errors[entry[0]] = "No converter available";
                 continue;
             }
 
@@ -278,6 +286,7 @@ export default class Publish extends Extension {
                     await converter.convertGet(localTarget, key, meta);
                 } else {
                     logger.error(`No converter available for '${parsedTopic.type}' '${key}' (${message[key]})`);
+                    errors[entry[0]] = "No converter available";
                     continue;
                 }
             } catch (error) {
@@ -285,6 +294,7 @@ export default class Publish extends Extension {
                 logger.error(message);
                 // biome-ignore lint/style/noNonNullAssertion: always Error
                 logger.debug((error as Error).stack!);
+                errors[entry[0]] = (error as Error).message;
             }
 
             usedConverters[endpointOrGroupID].push(converter);
@@ -302,6 +312,14 @@ export default class Publish extends Extension {
 
         if (scenesChanged) {
             this.eventBus.emitScenesChanged({entity: re});
+        }
+
+        if (parsedTopic.isRequest) {
+            const failed = Object.entries(errors).map(([key, reason]) => `'${key}': ${reason}`);
+            const error = failed.length > 0 ? `Failed to ${parsedTopic.type} ${failed.join("; ")}` : undefined;
+            const response: KeyValue = utils.getResponse({transaction}, {}, error);
+            if (error) response.error_details = errors;
+            await this.mqtt.publish(`${re.name}/response/${parsedTopic.type}`, stringify(response));
         }
     }
 
