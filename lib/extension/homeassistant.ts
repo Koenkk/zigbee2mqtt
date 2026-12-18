@@ -1306,6 +1306,15 @@ export class HomeAssistant extends Extension {
                     delete discoveryEntry.discovery_payload.device_class;
                 }
 
+                // Home Assistant only accepts lx for the illuminance device_class, some devices report it in % instead.
+                // https://github.com/Koenkk/zigbee2mqtt/issues/33394
+                if (
+                    discoveryEntry.discovery_payload.device_class === "illuminance" &&
+                    discoveryEntry.discovery_payload.unit_of_measurement !== "lx"
+                ) {
+                    delete discoveryEntry.discovery_payload.device_class;
+                }
+
                 // entity_category config is not allowed for sensors
                 // https://github.com/Koenkk/zigbee2mqtt/issues/20252
                 if (discoveryEntry.discovery_payload.entity_category === "config") {

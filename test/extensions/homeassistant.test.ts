@@ -390,6 +390,22 @@ describe("Extension: HomeAssistant", () => {
         expect(configs.find((config) => config.object_id === "voltage")?.discovery_payload).not.toHaveProperty("type");
     });
 
+    it("Should only set illuminance device_class when unit is lx", () => {
+        const illuminanceLuxExpose = new zhc.Numeric("illuminance", zhc.access.STATE).withUnit("lx");
+        const illuminancePercentExpose = new zhc.Numeric("illuminance", zhc.access.STATE).withUnit("%").withEndpoint("l2");
+
+        // @ts-expect-error private
+        const configs = extension.getConfigs(createDevice([illuminanceLuxExpose, illuminancePercentExpose]));
+        expect(configs.find((config) => config.object_id === "illuminance")?.discovery_payload).toMatchObject({
+            device_class: "illuminance",
+            state_class: "measurement",
+            unit_of_measurement: "lx",
+        });
+        const percentPayload = configs.find((config) => config.object_id === "illuminance_l2")?.discovery_payload;
+        expect(percentPayload).toMatchObject({state_class: "measurement", unit_of_measurement: "%"});
+        expect(percentPayload).not.toHaveProperty("device_class");
+    });
+
     it("Should set discovery name to null when expose specifies homeassistant name null", () => {
         const contactExpose = new zhc.Binary("contact", zhc.access.STATE, false, true).withHomeAssistant({name: null});
 
