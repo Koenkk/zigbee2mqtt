@@ -2073,6 +2073,36 @@ describe("Extension: Publish", () => {
             );
         });
 
+        it("Should respond with error when no converter is available", async () => {
+            await mockMQTTEvents.message("zigbee2mqtt/bulb_color/request/set", stringify({brigthness: 200, transaction: "tx4"}));
+            await flushPromises();
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+                "zigbee2mqtt/bulb_color/response/set",
+                stringify({
+                    data: {},
+                    error: "Failed to set 'brigthness': No converter available",
+                    error_details: {brigthness: "No converter available"},
+                    status: "error",
+                    transaction: "tx4",
+                }),
+                {},
+            );
+
+            await mockMQTTEvents.message("zigbee2mqtt/bulb_color/request/get", stringify({brightness_move: 20, transaction: "tx5"}));
+            await flushPromises();
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+                "zigbee2mqtt/bulb_color/response/get",
+                stringify({
+                    data: {},
+                    error: "Failed to get 'brightness_move': No converter available",
+                    error_details: {brightness_move: "No converter available"},
+                    status: "error",
+                    transaction: "tx5",
+                }),
+                {},
+            );
+        });
+
         it("Should pass transaction through to converters and not respond on legacy /set topic", async () => {
             await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({brightness: "200", transaction: "tx3"}));
             await flushPromises();

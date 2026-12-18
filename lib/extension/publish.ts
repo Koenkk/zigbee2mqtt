@@ -213,6 +213,7 @@ export default class Publish extends Extension {
 
             if (!converter) {
                 logger.error(`No converter available for '${key}' on '${re.name}': (${stringify(message[key])})`);
+                errors[entry[0]] = "No converter available";
                 continue;
             }
 
@@ -284,6 +285,7 @@ export default class Publish extends Extension {
                     await converter.convertGet(localTarget, key, meta);
                 } else {
                     logger.error(`No converter available for '${parsedTopic.type}' '${key}' (${message[key]})`);
+                    errors[entry[0]] = "No converter available";
                     continue;
                 }
             } catch (error) {
