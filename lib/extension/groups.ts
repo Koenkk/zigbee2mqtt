@@ -1,28 +1,16 @@
 import assert from "node:assert";
 import bind from "bind-decorator";
 import equals from "fast-deep-equal/es6";
-import type * as zhc from "zigbee-herdsman-converters";
 import Device from "../model/device";
 import Group from "../model/group";
 import type {Zigbee2MQTTAPI, Zigbee2MQTTResponseEndpoints} from "../types/api";
 import logger from "../util/logger";
 import * as settings from "../util/settings";
 import {stringify} from "../util/stringify";
-import utils, {isLightExpose} from "../util/utils";
+import utils from "../util/utils";
 import Extension from "./extension";
 
-const STATE_PROPERTIES: Readonly<Record<string, (value: string, exposes: zhc.Expose[]) => boolean>> = {
-    state: () => true,
-    brightness: (_value, exposes) => exposes.some((e) => isLightExpose(e) && e.features.some((f) => f.name === "brightness")),
-    color_temp: (_value, exposes) => exposes.some((e) => isLightExpose(e) && e.features.some((f) => f.name === "color_temp")),
-    color: (_value, exposes) => exposes.some((e) => isLightExpose(e) && e.features.some((f) => f.name === "color_xy" || f.name === "color_hs")),
-    color_mode: (value, exposes) =>
-        exposes.some(
-            (e) =>
-                isLightExpose(e) &&
-                (e.features.some((f) => f.name === `color_${value}`) || (value === "color_temp" && e.features.some((f) => f.name === "color_temp"))),
-        ),
-};
+const STATE_PROPERTY_KEYS = new Set(["state", "brightness", "color_temp", "color", "color_mode"]);
 
 interface ParsedMQTTMessage {
     type: "remove" | "add" | "remove_all";
@@ -65,7 +53,7 @@ export default class Groups extends Extension {
                 endpointName = endpointNameMatch;
             }
 
-            if (prop in STATE_PROPERTIES) {
+            if (STATE_PROPERTY_KEYS.has(prop)) {
                 payload[prop] = value;
             }
         }
@@ -89,14 +77,17 @@ export default class Groups extends Extension {
                 if (endpoint) {
                     /* v8 ignore stop */
                     for (const group of groups) {
-                        if (
-                            group.zh.hasMember(endpoint) &&
-                            !equals(this.lastOptimisticState[group.ID], payload) &&
-                            this.shouldPublishPayloadForGroup(group, payload)
-                        ) {
-                            this.lastOptimisticState[group.ID] = payload;
+                        if (group.zh.hasMember(endpoint) && this.shouldPublishPayloadForGroup(group, payload)) {
+                            const groupPayload = utils.filterSupportedState(
+                                payload,
+                                [...group.membersDevices()].flatMap((d) => d.exposes()),
+                            );
 
-                            await this.publishEntityState(group, payload, reason);
+                            if (Object.keys(groupPayload).length && !equals(this.lastOptimisticState[group.ID], groupPayload)) {
+                                this.lastOptimisticState[group.ID] = groupPayload;
+
+                                await this.publishEntityState(group, groupPayload, reason);
+                            }
                         }
                     }
                 }
@@ -105,8 +96,6 @@ export default class Groups extends Extension {
                 delete this.lastOptimisticState[entity.ID];
 
                 const groupsToPublish = new Set<Group>();
-                const filterPayload = (exposes: zhc.Expose[]): KeyValue =>
-                    Object.fromEntries(Object.entries(payload).filter(([key, value]) => STATE_PROPERTIES[key](value, exposes)));
 
                 for (const member of entity.zh.members) {
                     const device = this.zigbee.resolveEntity(member.getDevice()) as Device;
@@ -115,7 +104,7 @@ export default class Groups extends Extension {
                         continue;
                     }
 
-                    const memberPayload = filterPayload(device.exposes());
+                    const memberPayload = utils.filterSupportedState(payload, device.exposes());
                     const endpointName = device.endpointName(member);
 
                     if (endpointName) {
@@ -137,7 +126,10 @@ export default class Groups extends Extension {
                 groupsToPublish.delete(entity);
 
                 for (const group of groupsToPublish) {
-                    const groupPayload = filterPayload([...group.membersDevices()].flatMap((d) => d.exposes()));
+                    const groupPayload = utils.filterSupportedState(
+                        payload,
+                        [...group.membersDevices()].flatMap((d) => d.exposes()),
+                    );
 
                     if (Object.keys(groupPayload).length) {
                         await this.publishEntityState(group, groupPayload, reason);

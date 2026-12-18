@@ -2034,4 +2034,32 @@ describe("Extension: Publish", () => {
         await flushPromises();
         expect(mockLogger.error).toHaveBeenCalledWith("Entity 'an_unknown_entity' is unknown");
     });
+
+    it("Should filter unsupported color attributes when recalling a mixed-group scene", async () => {
+        const bulbColor = devices.bulb_color;
+        const dimmer = devices.InovelliVZM31SN;
+        const mixedGroup = groups.group_1;
+        const dimmerGroup = groups.group_2;
+        mixedGroup.members.push(bulbColor.getEndpoint(1)!);
+        mixedGroup.members.push(dimmer.getEndpoint(1)!);
+        dimmerGroup.members.push(dimmer.getEndpoint(1)!);
+
+        const sceneState = {state: "ON", brightness: 102, color_temp: 181, color_mode: "color_temp"};
+        bulbColor.getEndpoint(1)!.meta.scenes = {"99_1": {name: "Mixed", state: {...sceneState}}};
+        dimmer.getEndpoint(1)!.meta.scenes = {"99_1": {name: "Mixed", state: {...sceneState}}};
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({scene_recall: 99}));
+        await flushPromises();
+
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb_color", stringify(sceneState), {retain: false, qos: 0});
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(`zigbee2mqtt/${dimmer.ieeeAddr}`, stringify({state: "ON", brightness: 102}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_2", stringify({state: "ON", brightness: 102}), {
+            retain: false,
+            qos: 0,
+        });
+    });
 });
