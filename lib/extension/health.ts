@@ -16,7 +16,7 @@ export default class Health extends Extension {
     override async start(): Promise<void> {
         await super.start();
 
-        this.#checkTimer = setInterval(this.#checkHealth.bind(this), utils.minutes(settings.get().health.interval));
+        this.#checkTimer = setInterval(this.#checkHealth.bind(this), utils.minutes(settings.get().health.interval)).unref();
     }
 
     override async stop(): Promise<void> {

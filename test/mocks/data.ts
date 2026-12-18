@@ -277,30 +277,19 @@ export function stateExists(): boolean {
     return fs.existsSync(stateFile);
 }
 
-export function readState(): Record<string, unknown> {
+export function readState(): Record<string | number, object> {
     return JSON.parse(fs.readFileSync(stateFile, "utf8"));
 }
 
-const defaultState = {
-    "0x000b57fffec6a5b2": {
-        state: "ON",
-        brightness: 50,
-        color_temp: 370,
-        linkquality: 99,
-    },
-    "0x0017880104e45517": {
-        brightness: 255,
-    },
-    1: {
-        state: "ON",
-    },
-};
-
-export function getDefaultState(): typeof defaultState {
-    return defaultState;
+export function getDefaultState() {
+    return new Map<string | number, object>([
+        ["0x000b57fffec6a5b2", {state: "ON", brightness: 50, color_temp: 370, linkquality: 99}],
+        ["0x0017880104e45517", {brightness: 255}],
+        [1, {state: "ON"}],
+    ]);
 }
 
-export function writeDefaultState(data: Record<string, unknown> = defaultState): void {
+export function writeDefaultState(data: Record<string | number, object> = Object.fromEntries(getDefaultState())): void {
     fs.writeFileSync(stateFile, stringify(data));
 }
 

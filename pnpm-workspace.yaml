@@ -1,12 +1,17 @@
 verifyDepsBeforeRun: false
 
 allowBuilds:
-  "@serialport/bindings-cpp": true
-  esbuild: true
-  unix-dgram: true
+    "zigbee-herdsman@https://codeload.github.com/Koenkk/zigbee-herdsman/tar.gz/afebde5f73ac32c06f44c2a856ba3ddee40230ef": true
+    "@serialport/bindings-cpp": true
+    esbuild: true
+    unix-dgram: true
 
 minimumReleaseAgeExclude:
-  - zigbee-herdsman
-  - zigbee-herdsman-converters
-  - zigbee2mqtt-windfront
-  - zigbee2mqtt-frontend
+    - zigbee-herdsman
+    - zigbee-herdsman-converters
+    - zigbee2mqtt-windfront
+    - zigbee2mqtt-frontend
+    - zigbee-on-host
+
+overrides:
+    zigbee-herdsman: "$zigbee-herdsman"

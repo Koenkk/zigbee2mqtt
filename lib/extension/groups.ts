@@ -105,6 +105,8 @@ export default class Groups extends Extension {
                 delete this.lastOptimisticState[entity.ID];
 
                 const groupsToPublish = new Set<Group>();
+                const filterPayload = (exposes: zhc.Expose[]): KeyValue =>
+                    Object.fromEntries(Object.entries(payload).filter(([key, value]) => STATE_PROPERTIES[key](value, exposes)));
 
                 for (const member of entity.zh.members) {
                     const device = this.zigbee.resolveEntity(member.getDevice()) as Device;
@@ -113,15 +115,7 @@ export default class Groups extends Extension {
                         continue;
                     }
 
-                    const exposes = device.exposes();
-                    const memberPayload: KeyValue = {};
-
-                    for (const key of payloadKeys) {
-                        if (STATE_PROPERTIES[key](payload[key], exposes)) {
-                            memberPayload[key] = payload[key];
-                        }
-                    }
-
+                    const memberPayload = filterPayload(device.exposes());
                     const endpointName = device.endpointName(member);
 
                     if (endpointName) {
@@ -143,7 +137,11 @@ export default class Groups extends Extension {
                 groupsToPublish.delete(entity);
 
                 for (const group of groupsToPublish) {
-                    await this.publishEntityState(group, payload, reason);
+                    const groupPayload = filterPayload([...group.membersDevices()].flatMap((d) => d.exposes()));
+
+                    if (Object.keys(groupPayload).length) {
+                        await this.publishEntityState(group, groupPayload, reason);
+                    }
                 }
             }
         }
@@ -165,14 +163,12 @@ export default class Groups extends Extension {
 
             if (this.state.exists(device)) {
                 const state = this.state.get(device);
-                const endpointNames = device.isDevice() && device.getEndpointNames();
-                const stateKey =
-                    endpointNames &&
-                    endpointNames.length >= member.ID &&
-                    device.definition?.meta?.multiEndpoint &&
-                    !device.definition.meta.multiEndpointSkip?.includes("state")
-                        ? `state_${endpointNames[member.ID - 1]}`
-                        : "state";
+                // the endpoint ID is not a position in getEndpointNames(), look the name up instead
+                const endpointName =
+                    device.isDevice() && device.definition?.meta?.multiEndpoint && !device.definition.meta.multiEndpointSkip?.includes("state")
+                        ? device.endpointName(member)
+                        : undefined;
+                const stateKey = endpointName ? `state_${endpointName}` : "state";
 
                 if (state[stateKey] === "ON" || state[stateKey] === "OPEN") {
                     return false;
@@ -193,7 +189,7 @@ export default class Groups extends Extension {
             let resolvedGroup: Group | undefined;
             let groupKey: string | undefined;
             let skipDisableReporting = false;
-            const message = JSON.parse(data.message) as
+            const message = utils.parseJSON(data.message, data.message) as
                 | Zigbee2MQTTAPI["bridge/request/group/members/add"]
                 | Zigbee2MQTTAPI["bridge/request/group/members/remove"]
                 | Zigbee2MQTTAPI["bridge/request/group/members/remove_all"];

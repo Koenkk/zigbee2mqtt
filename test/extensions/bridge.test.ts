@@ -292,6 +292,7 @@ describe("Extension: Bridge", () => {
                         package: "zigbee2mqtt-windfront",
                         port: 8080,
                         base_url: "/",
+                        websocket_ping_interval: 30,
                     },
                     map_options: {
                         graphviz: {
@@ -449,6 +450,17 @@ describe("Extension: Bridge", () => {
                                                 label: "Execute if off",
                                                 name: "execute_if_off",
                                                 property: "execute_if_off",
+                                                type: "binary",
+                                                value_off: false,
+                                                value_on: true,
+                                            },
+                                            {
+                                                access: 7,
+                                                description:
+                                                    "When enabled, a brightness change in color temperature mode also changes the color temperature",
+                                                label: "Dim to warm",
+                                                name: "dim_to_warm",
+                                                property: "dim_to_warm",
                                                 type: "binary",
                                                 value_off: false,
                                                 value_on: true,
@@ -720,6 +732,27 @@ describe("Extension: Bridge", () => {
                                         label: "Color (HS)",
                                         name: "color_hs",
                                         property: "color",
+                                        type: "composite",
+                                    },
+                                    {
+                                        access: 7,
+                                        description: "Configure genLevelCtrl",
+                                        features: [
+                                            {
+                                                access: 7,
+                                                description:
+                                                    "When enabled, a brightness change in color temperature mode also changes the color temperature",
+                                                label: "Dim to warm",
+                                                name: "dim_to_warm",
+                                                property: "dim_to_warm",
+                                                type: "binary",
+                                                value_off: false,
+                                                value_on: true,
+                                            },
+                                        ],
+                                        label: "Level config",
+                                        name: "level_config",
+                                        property: "level_config",
                                         type: "composite",
                                     },
                                 ],
@@ -2229,6 +2262,17 @@ describe("Extension: Bridge", () => {
                                             },
                                             {
                                                 access: 7,
+                                                description:
+                                                    "When enabled, a brightness change in color temperature mode also changes the color temperature",
+                                                label: "Dim to warm",
+                                                name: "dim_to_warm",
+                                                property: "dim_to_warm",
+                                                type: "binary",
+                                                value_off: false,
+                                                value_on: true,
+                                            },
+                                            {
+                                                access: 7,
                                                 description: "Defines the desired startup level for a device when it is supplied with power",
                                                 label: "Current level startup",
                                                 name: "current_level_startup",
@@ -2665,6 +2709,17 @@ describe("Extension: Bridge", () => {
                                             },
                                             {
                                                 access: 7,
+                                                description:
+                                                    "When enabled, a brightness change in color temperature mode also changes the color temperature",
+                                                label: "Dim to warm",
+                                                name: "dim_to_warm",
+                                                property: "dim_to_warm",
+                                                type: "binary",
+                                                value_off: false,
+                                                value_on: true,
+                                            },
+                                            {
+                                                access: 7,
                                                 description: "Defines the desired startup level for a device when it is supplied with power",
                                                 label: "Current level startup",
                                                 name: "current_level_startup",
@@ -3012,6 +3067,17 @@ describe("Extension: Bridge", () => {
 
     it("Should not allow permit join with invalid payload", async () => {
         mockMQTTEvents.message("zigbee2mqtt/bridge/request/permit_join", stringify({time_bla: false}));
+        await flushPromises();
+        expect(mockZHController.permitJoin).toHaveBeenCalledTimes(0);
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+            "zigbee2mqtt/bridge/response/permit_join",
+            stringify({data: {}, status: "error", error: "Invalid payload"}),
+            {},
+        );
+    });
+
+    it("Should not allow permit join with a non-numeric time", async () => {
+        mockMQTTEvents.message("zigbee2mqtt/bridge/request/permit_join", stringify({time: "abc"}));
         await flushPromises();
         expect(mockZHController.permitJoin).toHaveBeenCalledTimes(0);
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
@@ -3841,6 +3907,17 @@ describe("Extension: Bridge", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
             "zigbee2mqtt/bridge/response/group/add",
             stringify({data: {}, status: "error", error: "Invalid payload"}),
+            {},
+        );
+    });
+
+    it("Should throw error when add with a non-numeric group id", async () => {
+        mockMQTTPublishAsync.mockClear();
+        mockMQTTEvents.message("zigbee2mqtt/bridge/request/group/add", stringify({friendly_name: "group_broken", id: "abc"}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+            "zigbee2mqtt/bridge/response/group/add",
+            stringify({data: {}, status: "error", error: "Group ID must be a number"}),
             {},
         );
     });

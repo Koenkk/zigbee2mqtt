@@ -20,6 +20,7 @@ returnDevices.push(
     devices.bulb_2.ieeeAddr,
     devices.GLEDOPTO_2ID.ieeeAddr,
     devices.InovelliVZM31SN.ieeeAddr,
+    devices.zigfred_plus.ieeeAddr,
 );
 
 describe("Extension: Groups", () => {
@@ -360,6 +361,36 @@ describe("Extension: Groups", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb_color", stringify({state: "OFF"}), {retain: false, qos: 0});
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/wall_switch_double", stringify({state_left: "OFF"}), {retain: false, qos: 0});
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({state: "OFF"}), {retain: false, qos: 0});
+    });
+
+    it.each([
+        {name: "still on", l2: "ON", groupOff: false},
+        {name: "off", l2: "OFF", groupOff: true},
+    ])("Should check the state of the member endpoint by its name when its ID is not its position ($name)", async ({l2, groupOff}) => {
+        // ZFP-1A-CH maps l2 to endpoint 7, so its state is state_l2, not state_<getEndpointNames()[7 - 1]>
+        const device_1 = devices.bulb_color;
+        const endpoint_1 = device_1.getEndpoint(1)!;
+        const endpoint_2 = devices.zigfred_plus.getEndpoint(7)!;
+        const group = groups.group_1;
+        group.members.push(endpoint_1);
+        group.members.push(endpoint_2);
+        settings.set(["groups"], {
+            1: {friendly_name: "group_1", retain: false},
+        });
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({state: "ON"}));
+        await flushPromises();
+        // @ts-expect-error private
+        controller.state.set(controller.zigbee.resolveEntity(devices.zigfred_plus.ieeeAddr)!, {state_l2: l2});
+        mockMQTTPublishAsync.mockClear();
+
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({state: "OFF"}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb_color", stringify({state: "OFF"}), {retain: false, qos: 0});
+        if (groupOff) {
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({state: "OFF"}), {retain: false, qos: 0});
+        } else {
+            expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({state: "OFF"}), {retain: false, qos: 0});
+        }
     });
 
     it("Should not publish state change off if any lights within are still on when changed via shared group", async () => {
@@ -773,6 +804,19 @@ describe("Extension: Groups", () => {
         );
     });
 
+    it("Error when payload is not valid JSON", async () => {
+        mockLogger.error.mockClear();
+        mockMQTTPublishAsync.mockClear();
+        mockMQTTEvents.message("zigbee2mqtt/bridge/request/group/members/add", "not json");
+        await flushPromises();
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/bridge/groups", expect.any(String), expect.any(Object));
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+            "zigbee2mqtt/bridge/response/group/members/add",
+            stringify({data: {}, status: "error", error: "Invalid payload"}),
+            {},
+        );
+    });
+
     it("Should only include relevant properties when publishing member states", async () => {
         const bulbColor = devices.bulb_color;
         const bulbColorTemp = devices.bulb;
@@ -813,6 +857,53 @@ describe("Extension: Groups", () => {
         );
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb", stringify({color_mode: "color_temp", color_temp: 548}), {
             retain: true,
+            qos: 0,
+        });
+    });
+
+    it("Should not propagate unsupported color properties to brightness-only devices or overlapping groups", async () => {
+        const bulbColor = devices.bulb_color;
+        const dimmer = devices.InovelliVZM31SN;
+        const mixedGroup = groups.group_1;
+        const dimmerGroup = groups.group_2;
+        mixedGroup.members.push(bulbColor.getEndpoint(1)!);
+        mixedGroup.members.push(dimmer.getEndpoint(1)!);
+        dimmerGroup.members.push(dimmer.getEndpoint(1)!);
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({color_temp: 180}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb_color", stringify({color_mode: "color_temp", color_temp: 180}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({color_mode: "color_temp", color_temp: 180}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith(`zigbee2mqtt/${dimmer.ieeeAddr}`, expect.anything(), expect.anything());
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/group_2", expect.anything(), expect.anything());
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({brightness: 120, color_temp: 200}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(`zigbee2mqtt/${dimmer.ieeeAddr}`, stringify({brightness_1: 120, state_1: "ON"}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_2", stringify({brightness: 120, state: "ON"}), {
+            retain: false,
+            qos: 0,
+        });
+
+        // Disabled color member should not contribute color capabilities to group exposes.
+        settings.set(["devices", bulbColor.ieeeAddr, "disabled"], true);
+        controller.state.clear();
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_2/set", stringify({brightness: 150}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({brightness: 150, state: "ON"}), {
+            retain: false,
             qos: 0,
         });
     });
