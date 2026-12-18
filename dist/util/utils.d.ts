@@ -46,6 +46,7 @@ export declare function assertNumericExpose(expose: zhc.Expose): asserts expose 
 export declare function assertBinaryExpose(expose: zhc.Expose): asserts expose is zhc.Binary;
 export declare function isEnumExpose(expose: zhc.Expose): expose is zhc.Enum;
 export declare function isBinaryExpose(expose: zhc.Expose): expose is zhc.Binary;
+export declare function filterSupportedState(payload: KeyValue, exposes: zhc.Expose[]): KeyValue;
 export declare function isLightExpose(expose: zhc.Expose): expose is zhc.Light;
 export declare function assertString(value: unknown, property: string): asserts value is string;
 declare function getScenes(entity: zh.Endpoint | zh.Group): Zigbee2MQTTScene[];
@@ -86,6 +87,7 @@ declare const _default: {
     publishLastSeen: typeof publishLastSeen;
     getAllFiles: typeof getAllFiles;
     filterProperties: typeof filterProperties;
+    filterSupportedState: typeof filterSupportedState;
     flatten: typeof flatten;
     arrayUnique: typeof arrayUnique;
     getScenes: typeof getScenes;
