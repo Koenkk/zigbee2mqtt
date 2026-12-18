@@ -1,5 +1,38 @@
 # Changelog
 
+## [2.15.0](https://github.com/Koenkk/zigbee2mqtt/compare/2.14.4...2.15.0) (2026-12-18)
+
+
+### Features
+
+* transaction response API for device set/get commands ([#30774](https://github.com/Koenkk/zigbee2mqtt/issues/30774)) ([9bdfd7c](https://github.com/Koenkk/zigbee2mqtt/commit/9bdfd7c1992123b3922247c0b67c5882743e30fc))
+
+
+### Bug Fixes
+
+* Clear stale optimistic state when updating overlapping groups ([#33989](https://github.com/Koenkk/zigbee2mqtt/issues/33989)) ([a7c9ed0](https://github.com/Koenkk/zigbee2mqtt/commit/a7c9ed0aa5316f9c523d9bc7b3fc951e916fe5cc))
+* filter scene recall and device-to-group state by exposes ([#34051](https://github.com/Koenkk/zigbee2mqtt/issues/34051)) ([a66d735](https://github.com/Koenkk/zigbee2mqtt/commit/a66d73582c72063a8e4df48b7e6d34f52640f9f2))
+* Fix incorrect delay between state read after a device reconnects ([#34060](https://github.com/Koenkk/zigbee2mqtt/issues/34060)) ([62eabef](https://github.com/Koenkk/zigbee2mqtt/commit/62eabeff0240671ca6f56c4b0786bc71dad178d4))
+* Groups: filter optimistic group state by group exposes ([#34005](https://github.com/Koenkk/zigbee2mqtt/issues/34005)) ([a35fb98](https://github.com/Koenkk/zigbee2mqtt/commit/a35fb98f072963fc6fe5cc03c3b3f643baba7806))
+* Home Assistant: fix illuminance expose when unit is not lux ([#34046](https://github.com/Koenkk/zigbee2mqtt/issues/34046)) ([9f23330](https://github.com/Koenkk/zigbee2mqtt/commit/9f2333092c427b9f8b527187c726d440087ce1a5))
+* **ignore:** bump @biomejs/biome from 2.6.9 to 2.6.10 in the minor-patch group ([#33962](https://github.com/Koenkk/zigbee2mqtt/issues/33962)) ([faa9dd9](https://github.com/Koenkk/zigbee2mqtt/commit/faa9dd966301be3d657c588138153ac07e99d768))
+* **ignore:** bump alpine from 3.24 to 3.25 in /docker ([#33981](https://github.com/Koenkk/zigbee2mqtt/issues/33981)) ([0978d84](https://github.com/Koenkk/zigbee2mqtt/commit/0978d840eb58ebe382681a735993377e6f9ec6b7))
+* **ignore:** bump the minor-patch group across 1 directory with 4 updates ([#33913](https://github.com/Koenkk/zigbee2mqtt/issues/33913)) ([e90885e](https://github.com/Koenkk/zigbee2mqtt/commit/e90885e76783183724d6b8789fe5eb25b467066f))
+* **ignore:** bump the minor-patch group with 6 updates ([#34040](https://github.com/Koenkk/zigbee2mqtt/issues/34040)) ([faefb91](https://github.com/Koenkk/zigbee2mqtt/commit/faefb9111109185a32fe6d3656da9e19784e29e1))
+* **ignore:** trigger serialport-dev rebuild ([#33983](https://github.com/Koenkk/zigbee2mqtt/issues/33983)) ([59f60e6](https://github.com/Koenkk/zigbee2mqtt/commit/59f60e63c22c9b2f19282bcfd48e933a4d2b03c2))
+* **ignore:** update zigbee-herdsman to 11.4.0 ([#33934](https://github.com/Koenkk/zigbee2mqtt/issues/33934)) ([732a2d3](https://github.com/Koenkk/zigbee2mqtt/commit/732a2d35d75fa378a92e43da71790cd25aadef41))
+* **ignore:** update zigbee-herdsman to 11.4.1 ([#34008](https://github.com/Koenkk/zigbee2mqtt/issues/34008)) ([35e3bb4](https://github.com/Koenkk/zigbee2mqtt/commit/35e3bb4eb90a36ae07caec2d62ff342fac0c5a6c))
+* **ignore:** update zigbee-herdsman to 11.4.2 ([#34061](https://github.com/Koenkk/zigbee2mqtt/issues/34061)) ([a385fa4](https://github.com/Koenkk/zigbee2mqtt/commit/a385fa4bb5b12ba8a8f3118101fc58ea3c57c610))
+* **ignore:** update zigbee-herdsman-converters to 26.140.0 ([#33935](https://github.com/Koenkk/zigbee2mqtt/issues/33935)) ([38259e2](https://github.com/Koenkk/zigbee2mqtt/commit/38259e2a078c39c3ad0848ba1a42480f6cb6ed42))
+* **ignore:** update zigbee-herdsman-converters to 26.141.0 ([#33985](https://github.com/Koenkk/zigbee2mqtt/issues/33985)) ([5cc7d4c](https://github.com/Koenkk/zigbee2mqtt/commit/5cc7d4ce1e6380f52f7f7c3bf16b3ddb96c10be2))
+* **ignore:** update zigbee-herdsman-converters to 26.142.0 ([#34009](https://github.com/Koenkk/zigbee2mqtt/issues/34009)) ([f3e2454](https://github.com/Koenkk/zigbee2mqtt/commit/f3e2454896a59c3603129242852cfe629bc90821))
+* **ignore:** update zigbee-herdsman-converters to 26.143.0 ([#34029](https://github.com/Koenkk/zigbee2mqtt/issues/34029)) ([0066dc5](https://github.com/Koenkk/zigbee2mqtt/commit/0066dc52c43095ee6f76787103310dee19dc9dbc))
+* **ignore:** update zigbee-herdsman-converters to 26.144.0 ([#34059](https://github.com/Koenkk/zigbee2mqtt/issues/34059)) ([14a0693](https://github.com/Koenkk/zigbee2mqtt/commit/14a0693a86742974675ce0bc0a79c6119bc74057))
+* improve cleanup on failed start & stop ([#33859](https://github.com/Koenkk/zigbee2mqtt/issues/33859)) ([f4c1173](https://github.com/Koenkk/zigbee2mqtt/commit/f4c1173c947ce3b16cd350428cde71aab7612242))
+* Respond with error when clearing bindings fails ([#34014](https://github.com/Koenkk/zigbee2mqtt/issues/34014)) ([6d4f92c](https://github.com/Koenkk/zigbee2mqtt/commit/6d4f92c6ebe524b23f33d907a0a570359b12a725))
+* Restore node &gt;26.2 support in package.json ([#33878](https://github.com/Koenkk/zigbee2mqtt/issues/33878)) ([02e30ac](https://github.com/Koenkk/zigbee2mqtt/commit/02e30aca2ad767a4bdb2346c8ac157700ac3a024))
+* Write state.json atomically and warn when it cannot be loaded ([#33996](https://github.com/Koenkk/zigbee2mqtt/issues/33996)) ([673f17b](https://github.com/Koenkk/zigbee2mqtt/commit/673f17bb7e8c5bcda16a46e0bcfffb622e82e542))
+
 ## [2.14.4](https://github.com/Koenkk/zigbee2mqtt/compare/2.14.3...2.14.4) (2026-11-29)
 
 
