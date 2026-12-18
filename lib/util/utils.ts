@@ -351,6 +351,23 @@ export function isBinaryExpose(expose: zhc.Expose): expose is zhc.Binary {
     return expose?.type === "binary";
 }
 
+const STATE_PROPERTIES: Readonly<Record<string, (value: string, exposes: zhc.Expose[]) => boolean>> = {
+    state: () => true,
+    brightness: (_value, exposes) => exposes.some((e) => isLightExpose(e) && e.features.some((f) => f.name === "brightness")),
+    color_temp: (_value, exposes) => exposes.some((e) => isLightExpose(e) && e.features.some((f) => f.name === "color_temp")),
+    color: (_value, exposes) => exposes.some((e) => isLightExpose(e) && e.features.some((f) => f.name === "color_xy" || f.name === "color_hs")),
+    color_mode: (value, exposes) =>
+        exposes.some(
+            (e) =>
+                isLightExpose(e) &&
+                (e.features.some((f) => f.name === `color_${value}`) || (value === "color_temp" && e.features.some((f) => f.name === "color_temp"))),
+        ),
+};
+
+export function filterSupportedState(payload: KeyValue, exposes: zhc.Expose[]): KeyValue {
+    return Object.fromEntries(Object.entries(payload).filter(([key, value]) => !(key in STATE_PROPERTIES) || STATE_PROPERTIES[key](value, exposes)));
+}
+
 export function isLightExpose(expose: zhc.Expose): expose is zhc.Light {
     return expose.type === "light";
 }
@@ -435,6 +452,7 @@ export default {
     publishLastSeen,
     getAllFiles,
     filterProperties,
+    filterSupportedState,
     flatten,
     arrayUnique,
     getScenes,

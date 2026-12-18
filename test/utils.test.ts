@@ -263,4 +263,14 @@ describe("Utils", () => {
             fs.rmSync(dataDir, {recursive: true, force: true});
         }
     });
+
+    it("Filters unsupported state properties against exposes while preserving non-state keys", () => {
+        const exposes = [{type: "light", features: [{name: "state"}, {name: "brightness"}]}];
+        expect(
+            utils.filterSupportedState(
+                {state: "ON", brightness: 120, color_temp: 181, color_mode: "color_temp", color: {x: 0.3, y: 0.3}, transition: 2},
+                exposes as never,
+            ),
+        ).toStrictEqual({state: "ON", brightness: 120, transition: 2});
+    });
 });
