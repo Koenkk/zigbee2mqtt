@@ -5,6 +5,7 @@ interface ParsedTopic {
     endpoint: string | undefined;
     attribute: string;
     type: "get" | "set";
+    isRequest: boolean;
 }
 export default class Publish extends Extension {
     start(): Promise<void>;
