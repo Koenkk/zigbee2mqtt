@@ -2036,4 +2036,90 @@ describe("Extension: Publish", () => {
         await flushPromises();
         expect(mockLogger.error).toHaveBeenCalledWith("Entity 'an_unknown_entity' is unknown");
     });
+
+    describe("Transaction Response", () => {
+        it("Should respond on /request/set and /request/get", async () => {
+            const endpoint = devices.bulb_color.getEndpoint(1)!;
+            await mockMQTTEvents.message("zigbee2mqtt/bulb_color/request/set", stringify({brightness: "200", transaction: "tx1"}));
+            await flushPromises();
+            expect(endpoint.command).toHaveBeenCalledTimes(1);
+            expect(endpoint.command).toHaveBeenCalledWith(
+                "genLevelCtrl",
+                "moveToLevelWithOnOff",
+                {level: 200, transtime: 0, optionsMask: 0, optionsOverride: 0},
+                {},
+            );
+            // transaction must be stripped before converters
+            expect(mockLogger.error).not.toHaveBeenCalledWith(`No converter available for 'transaction' on 'bulb_color': ("tx1")`);
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+                "zigbee2mqtt/bulb_color/response/set",
+                stringify({data: {}, status: "ok", transaction: "tx1"}),
+                {},
+            );
+
+            // Endpoint and attribute in topic, response is published to the friendly name
+            await mockMQTTEvents.message("zigbee2mqtt/0x0017880104e45542/left/request/get/state", "");
+            await flushPromises();
+            expect(devices.QBKG03LM.getEndpoint(2)!.read).toHaveBeenCalledWith("genOnOff", ["onOff"]);
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/wall_switch_double/response/get", stringify({data: {}, status: "ok"}), {});
+        });
+
+        it("Should respond with error on /request/set when converters fail", async () => {
+            devices.QBKG03LM.getEndpoint(2)!.command.mockRejectedValueOnce(new Error("Request superseded"));
+            devices.QBKG03LM.getEndpoint(3)!.command.mockRejectedValueOnce(new Error("Zigbee error"));
+            await mockMQTTEvents.message(
+                "zigbee2mqtt/wall_switch_double/request/set",
+                stringify({state_left: "ON", state_right: "ON", transaction: "tx2"}),
+            );
+            await flushPromises();
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+                "zigbee2mqtt/wall_switch_double/response/set",
+                stringify({
+                    data: {},
+                    error: "Failed to set 'state_left': Request superseded; 'state_right': Zigbee error",
+                    error_details: {state_left: "Request superseded", state_right: "Zigbee error"},
+                    status: "error",
+                    transaction: "tx2",
+                }),
+                {},
+            );
+        });
+
+        it("Should respond with error when no converter is available", async () => {
+            await mockMQTTEvents.message("zigbee2mqtt/bulb_color/request/set", stringify({brigthness: 200, transaction: "tx4"}));
+            await flushPromises();
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+                "zigbee2mqtt/bulb_color/response/set",
+                stringify({
+                    data: {},
+                    error: "Failed to set 'brigthness': No converter available",
+                    error_details: {brigthness: "No converter available"},
+                    status: "error",
+                    transaction: "tx4",
+                }),
+                {},
+            );
+
+            await mockMQTTEvents.message("zigbee2mqtt/bulb_color/request/get", stringify({brightness_move: 20, transaction: "tx5"}));
+            await flushPromises();
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+                "zigbee2mqtt/bulb_color/response/get",
+                stringify({
+                    data: {},
+                    error: "Failed to get 'brightness_move': No converter available",
+                    error_details: {brightness_move: "No converter available"},
+                    status: "error",
+                    transaction: "tx5",
+                }),
+                {},
+            );
+        });
+
+        it("Should pass transaction through to converters and not respond on legacy /set topic", async () => {
+            await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({brightness: "200", transaction: "tx3"}));
+            await flushPromises();
+            expect(mockLogger.error).toHaveBeenCalledWith(`No converter available for 'transaction' on 'bulb_color': ("tx3")`);
+            expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/bulb_color/response/set", expect.any(String), expect.any(Object));
+        });
+    });
 });
