@@ -358,7 +358,7 @@ export default class Availability extends Extension {
                             logger.error(`Failed to read state of '${device.name}' after reconnect (${(error as Error).message})`);
                         }
 
-                        await utils.sleep(500);
+                        await utils.sleep(0.25);
                     }
                 }, utils.seconds(2)),
             );
