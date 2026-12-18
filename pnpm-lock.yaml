@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  zigbee-herdsman: 11.4.1
+  zigbee-herdsman: 11.4.2
 
 importers:
 
@@ -57,8 +57,8 @@ importers:
         specifier: ^8.23.2
         version: 8.23.2
       zigbee-herdsman:
-        specifier: 11.4.1
-        version: 11.4.1(supports-color@7.2.0)
+        specifier: 11.4.2
+        version: 11.4.2(supports-color@7.2.0)
       zigbee-herdsman-converters:
         specifier: 26.144.0
         version: 26.144.0(supports-color@7.2.0)
@@ -1294,8 +1294,8 @@ packages:
     resolution: {integrity: sha512-KKZWllG8jn/yQ3L2lBIXYREARJkmwjV6VKYf1YsZfVpSXQp56B0uLlcbH/LzLO9mmxWJo921YMihlJqLY97sHw==}
     engines: {node: ^22.2.0 || ^24 || ^26.13}
 
-  zigbee-herdsman@11.4.1:
-    resolution: {integrity: sha512-Iu0Lx0koM9XgQfobIdxPJXdtGmYpKThjWc55tbGS5G79HEOQK4N81WFwgYYHOVLsN2K7bp9Ejle3M9Iseq7tMw==}
+  zigbee-herdsman@11.4.2:
+    resolution: {integrity: sha512-FhG//pjjDNPKSjT4slyA8RkPX5Cxitu+EhVpjMU498XhmEqCzuiOxkF+3UUsYpctofmreHvR7mGOi5pNBhzlcw==}
     engines: {node: ^22.2.0 || ^24 || ^26.13}
 
   zigbee-on-host@0.3.4:
@@ -2293,11 +2293,11 @@ snapshots:
     dependencies:
       iconv-lite: 0.7.3
       semver: 7.8.6
-      zigbee-herdsman: 11.4.1(supports-color@7.2.0)
+      zigbee-herdsman: 11.4.2(supports-color@7.2.0)
     transitivePeerDependencies:
       - supports-color
 
-  zigbee-herdsman@11.4.1(supports-color@7.2.0):
+  zigbee-herdsman@11.4.2(supports-color@7.2.0):
     dependencies:
       '@date-fns/tz': 1.5.0
       '@serialport/bindings-cpp': 13.0.1(supports-color@7.2.0)
