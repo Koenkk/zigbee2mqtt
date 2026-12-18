@@ -1426,6 +1426,15 @@ describe("Extension: Bridge", () => {
                             {
                                 access: 1,
                                 category: "diagnostic",
+                                description: "Number of power outages",
+                                label: "Power outage count",
+                                name: "power_outage_count",
+                                property: "power_outage_count",
+                                type: "numeric",
+                            },
+                            {
+                                access: 1,
+                                category: "diagnostic",
                                 description: "Link quality (signal strength)",
                                 label: "Linkquality",
                                 name: "linkquality",
