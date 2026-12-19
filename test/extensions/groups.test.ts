@@ -1029,4 +1029,52 @@ describe("Extension: Groups", () => {
             custom_attr: "keep",
         });
     });
+
+    it("Should reconcile cached group state on deviceLeave and entityRemoved", async () => {
+        const bulbColor = devices.bulb_color;
+        const dimmer = devices.InovelliVZM31SN;
+        const group = groups.group_1;
+        const groupEntity = controller.zigbee.resolveEntity(group.groupID)!;
+        const bulbEntity = controller.zigbee.resolveEntity(bulbColor.ieeeAddr)!;
+
+        // Case 1: deviceLeave removes last color member from group
+        group.members.push(bulbColor.getEndpoint(1)!);
+        group.members.push(dimmer.getEndpoint(1)!);
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({state: "ON", brightness: 110, color_temp: 181}));
+        await flushPromises();
+
+        group.members.splice(group.members.indexOf(bulbColor.getEndpoint(1)!), 1);
+        mockMQTTPublishAsync.mockClear();
+        await mockZHEvents.deviceLeave({ieeeAddr: bulbColor.ieeeAddr});
+        await flushPromises();
+        expect(controller.state.get(groupEntity)).toStrictEqual({
+            state: "ON",
+            brightness: 110,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({state: "ON", brightness: 110}), {retain: false, qos: 0});
+
+        // Case 2: entityRemoved for a Device reconciles group state; entityRemoved for a Group is ignored
+        group.members.push(bulbColor.getEndpoint(1)!);
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({color_temp: 200}));
+        await flushPromises();
+        group.members.splice(group.members.indexOf(bulbColor.getEndpoint(1)!), 1);
+
+        mockMQTTPublishAsync.mockClear();
+        controller.eventBus.emitEntityRemoved({entity: groupEntity, name: groupEntity.name});
+        await flushPromises();
+        expect(controller.state.get(groupEntity)).toStrictEqual({
+            state: "ON",
+            brightness: 110,
+            color_temp: 200,
+            color_mode: "color_temp",
+        });
+
+        controller.eventBus.emitEntityRemoved({entity: bulbEntity, name: bulbEntity.name});
+        await flushPromises();
+        expect(controller.state.get(groupEntity)).toStrictEqual({
+            state: "ON",
+            brightness: 110,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({state: "ON", brightness: 110}), {retain: false, qos: 0});
+    });
 });

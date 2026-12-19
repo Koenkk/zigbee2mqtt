@@ -33,12 +33,24 @@ export default class Groups extends Extension {
 
         this.eventBus.onStateChange(this, this.onStateChange);
         this.eventBus.onMQTTMessage(this, this.onMQTTMessage);
-        this.eventBus.onGroupMembersChanged(this, this.onGroupMembersChanged);
+        this.eventBus.onGroupMembersChanged(this, (data) => this.reconcileAndPublishGroup(data.group));
+        this.eventBus.onDeviceLeave(this, this.reconcileAllGroups);
+        this.eventBus.onEntityRemoved(this, async (data) => {
+            if (data.entity.isDevice()) {
+                await this.reconcileAllGroups();
+            }
+        });
     }
 
-    @bind async onGroupMembersChanged(data: eventdata.GroupMembersChanged): Promise<void> {
-        if (this.state.reconcileGroup(data.group)) {
-            await this.publishEntityState(data.group, this.state.get(data.group), "publishCached");
+    private async reconcileAndPublishGroup(group: Group): Promise<void> {
+        if (this.state.reconcileGroup(group)) {
+            await this.publishEntityState(group, this.state.get(group), "publishCached");
+        }
+    }
+
+    @bind private async reconcileAllGroups(): Promise<void> {
+        for (const group of this.zigbee.groupsIterator()) {
+            await this.reconcileAndPublishGroup(group);
         }
     }
 
