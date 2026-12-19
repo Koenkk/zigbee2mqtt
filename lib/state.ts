@@ -141,6 +141,24 @@ class State {
     remove(id: string | number): boolean {
         return this.state.delete(id);
     }
+
+    reconcileGroup(group: Group): boolean {
+        const currentState = this.state.get(group.ID);
+
+        if (!currentState) {
+            return false;
+        }
+
+        const exposes = [...group.membersDevices()].flatMap((d) => d.exposes());
+        const filteredState = utils.filterSupportedState(currentState, exposes);
+
+        if (Object.keys(filteredState).length === Object.keys(currentState).length) {
+            return false;
+        }
+
+        this.state.set(group.ID, filteredState);
+        return true;
+    }
 }
 
 export default State;

@@ -27,8 +27,19 @@ export default class Groups extends Extension {
 
     // biome-ignore lint/suspicious/useAwait: API
     override async start(): Promise<void> {
+        for (const group of this.zigbee.groupsIterator()) {
+            this.state.reconcileGroup(group);
+        }
+
         this.eventBus.onStateChange(this, this.onStateChange);
         this.eventBus.onMQTTMessage(this, this.onMQTTMessage);
+        this.eventBus.onGroupMembersChanged(this, this.onGroupMembersChanged);
+    }
+
+    @bind async onGroupMembersChanged(data: eventdata.GroupMembersChanged): Promise<void> {
+        if (this.state.reconcileGroup(data.group)) {
+            await this.publishEntityState(data.group, this.state.get(data.group), "publishCached");
+        }
     }
 
     @bind async onStateChange(data: eventdata.StateChange): Promise<void> {
