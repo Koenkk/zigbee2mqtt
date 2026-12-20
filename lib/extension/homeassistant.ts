@@ -373,7 +373,7 @@ const ENUM_DISCOVERY_LOOKUP: {[s: string]: KeyValue} = {
     temperature_unit: {entity_category: "config", icon: "mdi:temperature-celsius"},
     thermostat_unit: {entity_category: "config", icon: "mdi:thermometer"},
     update: {device_class: "update"},
-    volume: {entity_category: "config", icon: "mdi: volume-high"},
+    volume: {entity_category: "config", icon: "mdi:volume-high"},
     weather_condition: {icon: "mdi:weather-partly-cloudy"},
     week: {entity_category: "config", icon: "mdi:calendar-clock"},
 } as const;
@@ -661,7 +661,6 @@ export class HomeAssistant extends Extension {
                         brightness: !!hasBrightness,
                         schema: "json",
                         command_topic: true,
-                        brightness_scale: 254,
                         command_topic_prefix: endpointName,
                         state_topic_postfix: endpointName,
                     },
@@ -673,15 +672,21 @@ export class HomeAssistant extends Extension {
                     hasColorTemp ? "color_temp" : null,
                 ].filter((c) => c);
 
+                if (hasBrightness) {
+                    discoveryEntry.discovery_payload.brightness_scale = 254;
+                }
+
                 if (colorModes.length) {
                     discoveryEntry.discovery_payload.supported_color_modes = colorModes;
-                } else {
+                } else if (hasBrightness) {
                     /**
-                     * All bulbs support brightness, note that `brightness` cannot be combined
+                     * Note that `brightness` and 'onoff' cannot be combined
                      * with other color modes.
                      * https://github.com/Koenkk/zigbee2mqtt/issues/26520#issuecomment-2692432058
                      */
                     discoveryEntry.discovery_payload.supported_color_modes = ["brightness"];
+                } else {
+                    discoveryEntry.discovery_payload.supported_color_modes = ["onoff"];
                 }
 
                 if (hasColorTemp) {
@@ -918,7 +923,9 @@ export class HomeAssistant extends Extension {
                 }
 
                 const localTemperature = (firstExpose as zhc.Climate).features.filter(isNumericExpose).find((f) => f.name === "local_temperature");
-                const temperatureSensor = allExposes?.filter(isNumericExpose).find((e) => e.name === "temperature" && e.access & ACCESS_STATE);
+                const temperatureSensor = allExposes
+                    ?.filter(isNumericExpose)
+                    .find((e) => e.name === "temperature" && e.access & ACCESS_STATE && (e.endpoint === undefined || e.endpoint === endpointName));
                 const localTemperatureSensor = allExposes
                     ?.filter(isNumericExpose)
                     .find((e) => e.name === "local_temperature" && e.access & ACCESS_STATE);
@@ -1296,6 +1303,15 @@ export class HomeAssistant extends Extension {
                 // When a device_class is set, unit_of_measurement must be set, otherwise warnings are generated.
                 // https://github.com/Koenkk/zigbee2mqtt/issues/15958#issuecomment-1377483202
                 if (discoveryEntry.discovery_payload.device_class && !discoveryEntry.discovery_payload.unit_of_measurement) {
+                    delete discoveryEntry.discovery_payload.device_class;
+                }
+
+                // Home Assistant only accepts lx for the illuminance device_class, some devices report it in % instead.
+                // https://github.com/Koenkk/zigbee2mqtt/issues/33394
+                if (
+                    discoveryEntry.discovery_payload.device_class === "illuminance" &&
+                    discoveryEntry.discovery_payload.unit_of_measurement !== "lx"
+                ) {
                     delete discoveryEntry.discovery_payload.device_class;
                 }
 

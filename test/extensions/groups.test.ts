@@ -96,6 +96,27 @@ describe("Extension: Groups", () => {
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/switch_group", stringify({state: "ON"}), {retain: false, qos: 0});
     });
 
+    it("Should update an overlapping group when recalling a scene after a direct group command", async () => {
+        const topic = "zigbee2mqtt/group_1/set";
+        const subgroup = "zigbee2mqtt/group_2";
+        groups.group_1.members.push(devices.bulb_color.getEndpoint(1)!, devices.bulb.getEndpoint(1)!);
+        groups.group_2.members.push(devices.bulb_color.getEndpoint(1)!);
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({state: "ON"}));
+        await flushPromises();
+        await mockMQTTEvents.message(topic, stringify({scene_store: 1}));
+        await flushPromises();
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message(topic, stringify({state: "OFF"}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(subgroup, stringify({state: "OFF"}), {retain: false, qos: 0});
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message(topic, stringify({scene_recall: 1}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(subgroup, stringify({state: "ON"}), {retain: false, qos: 0});
+    });
+
     it("Should publish state change of all members when a group changes its state", async () => {
         const device = devices.bulb_color;
         const endpoint = device.getEndpoint(1)!;
@@ -857,6 +878,53 @@ describe("Extension: Groups", () => {
         );
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb", stringify({color_mode: "color_temp", color_temp: 548}), {
             retain: true,
+            qos: 0,
+        });
+    });
+
+    it("Should not propagate unsupported color properties to brightness-only devices or overlapping groups", async () => {
+        const bulbColor = devices.bulb_color;
+        const dimmer = devices.InovelliVZM31SN;
+        const mixedGroup = groups.group_1;
+        const dimmerGroup = groups.group_2;
+        mixedGroup.members.push(bulbColor.getEndpoint(1)!);
+        mixedGroup.members.push(dimmer.getEndpoint(1)!);
+        dimmerGroup.members.push(dimmer.getEndpoint(1)!);
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({color_temp: 180}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb_color", stringify({color_mode: "color_temp", color_temp: 180}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({color_mode: "color_temp", color_temp: 180}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith(`zigbee2mqtt/${dimmer.ieeeAddr}`, expect.anything(), expect.anything());
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/group_2", expect.anything(), expect.anything());
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({brightness: 120, color_temp: 200}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith(`zigbee2mqtt/${dimmer.ieeeAddr}`, stringify({brightness_1: 120, state_1: "ON"}), {
+            retain: false,
+            qos: 0,
+        });
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_2", stringify({brightness: 120, state: "ON"}), {
+            retain: false,
+            qos: 0,
+        });
+
+        // Disabled color member should not contribute color capabilities to group exposes.
+        settings.set(["devices", bulbColor.ieeeAddr, "disabled"], true);
+        controller.state.clear();
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_2/set", stringify({brightness: 150}));
+        await flushPromises();
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({brightness: 150, state: "ON"}), {
+            retain: false,
             qos: 0,
         });
     });

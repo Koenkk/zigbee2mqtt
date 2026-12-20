@@ -390,6 +390,22 @@ describe("Extension: HomeAssistant", () => {
         expect(configs.find((config) => config.object_id === "voltage")?.discovery_payload).not.toHaveProperty("type");
     });
 
+    it("Should only set illuminance device_class when unit is lx", () => {
+        const illuminanceLuxExpose = new zhc.Numeric("illuminance", zhc.access.STATE).withUnit("lx");
+        const illuminancePercentExpose = new zhc.Numeric("illuminance", zhc.access.STATE).withUnit("%").withEndpoint("l2");
+
+        // @ts-expect-error private
+        const configs = extension.getConfigs(createDevice([illuminanceLuxExpose, illuminancePercentExpose]));
+        expect(configs.find((config) => config.object_id === "illuminance")?.discovery_payload).toMatchObject({
+            device_class: "illuminance",
+            state_class: "measurement",
+            unit_of_measurement: "lx",
+        });
+        const percentPayload = configs.find((config) => config.object_id === "illuminance_l2")?.discovery_payload;
+        expect(percentPayload).toMatchObject({state_class: "measurement", unit_of_measurement: "%"});
+        expect(percentPayload).not.toHaveProperty("device_class");
+    });
+
     it("Should set discovery name to null when expose specifies homeassistant name null", () => {
         const contactExpose = new zhc.Binary("contact", zhc.access.STATE, false, true).withHomeAssistant({name: null});
 
@@ -485,6 +501,36 @@ describe("Extension: HomeAssistant", () => {
         };
 
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("homeassistant/light/0x0017880104e45553/light/config", stringify(payload), {
+            retain: true,
+            qos: 1,
+        });
+
+        payload = {
+            availability: [{topic: "zigbee2mqtt/bridge/state", value_template: "{{ value_json.state }}"}],
+            brightness: false,
+            command_topic: "zigbee2mqtt/0x0017880104e45123/set",
+            device: {
+                identifiers: ["zigbee2mqtt_0x0017880104e45123"],
+                manufacturer: "",
+                model: "Automatically generated definition",
+                model_id: "notSupportedLight",
+                name: "0x0017880104e45123",
+                sw_version: version,
+                via_device: "zigbee2mqtt_bridge_0x00124b00120144ae",
+            },
+            name: null,
+            object_id: "0x0017880104e45123",
+            default_entity_id: "light.0x0017880104e45123",
+            origin: origin,
+            schema: "json",
+            state_topic: "zigbee2mqtt/0x0017880104e45123",
+            supported_color_modes: ["onoff"],
+            effect: true,
+            effect_list: ["blink", "breathe", "okay", "channel_change", "finish_effect", "stop_effect"],
+            unique_id: "0x0017880104e45123_light_zigbee2mqtt",
+        };
+
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("homeassistant/light/0x0017880104e45123/light/config", stringify(payload), {
             retain: true,
             qos: 1,
         });

@@ -13,6 +13,7 @@ import {
 import {flushPromises} from "./mocks/utils";
 import type {Device as ZhDevice} from "./mocks/zigbeeHerdsman";
 import {devices, mockController as mockZHController, events as mockZHEvents, returnDevices} from "./mocks/zigbeeHerdsman";
+import {getDefaultState} from "./mocks/data";
 
 import fs from "node:fs";
 import os from "node:os";
@@ -317,6 +318,101 @@ describe("Controller", () => {
         await flushPromises();
         // @ts-expect-error private
         expect(controller.state.state).toStrictEqual(new Map());
+    });
+
+    it("cleanup on failed zigbee startup", async () => {
+        vi.spyOn(controller.zigbee, "start").mockRejectedValueOnce(new Error("failed"));
+        const oldState = controller.state;
+        // @ts-expect-error private
+        const oldStateSaveSpy = vi.spyOn(oldState, "save");
+        const oldStateStopSpy = vi.spyOn(oldState, "stop");
+
+        await controller.start();
+        await flushPromises();
+
+        // @ts-expect-error private
+        expect(oldState.state).toStrictEqual(getDefaultState());
+
+        // @ts-expect-error gc
+        controller = undefined;
+        await flushPromises();
+        controller = new Controller(vi.fn(), mockExit);
+        const newState = controller.state;
+        // @ts-expect-error private
+        const newStateSaveSpy = vi.spyOn(newState, "save");
+
+        await controller.start();
+        await flushPromises();
+
+        // @ts-expect-error private
+        expect(newState.state).toStrictEqual(getDefaultState());
+
+        // @ts-expect-error private
+        newState.state.set(1, {state: "OFF"});
+        await vi.advanceTimersByTimeAsync(1000 * 60 * 12);
+
+        // @ts-expect-error private
+        expect(oldState.state).toStrictEqual(getDefaultState());
+        // @ts-expect-error private
+        expect(newState.state).toStrictEqual(
+            new Map<string | number, object>([
+                ["0x000b57fffec6a5b2", {brightness: 50, color_temp: 370, linkquality: 99, state: "ON"}],
+                ["0x0017880104e45517", {brightness: 255}],
+                [1, {state: "OFF"}],
+            ]),
+        );
+        expect(oldStateSaveSpy).toHaveBeenCalledTimes(1); // from stop
+        expect(oldStateStopSpy).toHaveBeenCalledTimes(1);
+        expect(newStateSaveSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it("cleanup on failed mqtt startup", async () => {
+        vi.spyOn(controller.mqtt, "connect").mockRejectedValueOnce(new Error("failed"));
+
+        const oldZigbeeStopSpy = vi.spyOn(controller.zigbee, "stop");
+        const oldState = controller.state;
+        // @ts-expect-error private
+        const oldStateSaveSpy = vi.spyOn(oldState, "save");
+        const oldStateStopSpy = vi.spyOn(oldState, "stop");
+
+        await controller.start();
+        await flushPromises();
+
+        // @ts-expect-error private
+        expect(oldState.state).toStrictEqual(getDefaultState());
+
+        // @ts-expect-error gc
+        controller = undefined;
+        await flushPromises();
+        controller = new Controller(vi.fn(), mockExit);
+        const newState = controller.state;
+        // @ts-expect-error private
+        const newStateSaveSpy = vi.spyOn(newState, "save");
+
+        await controller.start();
+        await flushPromises();
+
+        // @ts-expect-error private
+        expect(newState.state).toStrictEqual(getDefaultState());
+
+        // @ts-expect-error private
+        newState.state.set(1, {state: "OFF"});
+        await vi.advanceTimersByTimeAsync(1000 * 60 * 12);
+
+        // @ts-expect-error private
+        expect(oldState.state).toStrictEqual(getDefaultState());
+        // @ts-expect-error private
+        expect(newState.state).toStrictEqual(
+            new Map<string | number, object>([
+                ["0x000b57fffec6a5b2", {brightness: 50, color_temp: 370, linkquality: 99, state: "ON"}],
+                ["0x0017880104e45517", {brightness: 255}],
+                [1, {state: "OFF"}],
+            ]),
+        );
+        expect(oldZigbeeStopSpy).toHaveBeenCalledTimes(1);
+        expect(oldStateSaveSpy).toHaveBeenCalledTimes(1); // from stop
+        expect(oldStateStopSpy).toHaveBeenCalledTimes(1);
+        expect(newStateSaveSpy).toHaveBeenCalledTimes(2);
     });
 
     it("Should remove device not on passlist on startup", async () => {
@@ -685,6 +781,7 @@ describe("Controller", () => {
         await controller.stop();
         await flushPromises();
         expect(mockMQTTEndAsync).toHaveBeenCalledTimes(1);
+        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to stop '/));
         expect(mockExit).toHaveBeenCalledTimes(1);
         expect(mockExit).toHaveBeenCalledWith(1, false);
     });
@@ -695,7 +792,25 @@ describe("Controller", () => {
         await controller.start();
         await flushPromises();
         await controller.removeExtension(ext);
-        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining("Failed to stop"));
+        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to stop '/));
+    });
+
+    it("does not throw when Zigbee stop throws", async () => {
+        vi.spyOn(controller.zigbee, "stop").mockRejectedValueOnce(new Error("failed"));
+        await controller.start();
+        await flushPromises();
+        await controller.stop();
+        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to stop zigbee-herdsman/));
+        expect(mockExit).toHaveBeenCalledWith(1, false);
+    });
+
+    it("does not throw when MQTT disconnect throws", async () => {
+        vi.spyOn(controller.mqtt, "disconnect").mockRejectedValueOnce(new Error("EPIPE"));
+        await controller.start();
+        await flushPromises();
+        await controller.stop();
+        expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/^Failed to disconnect MQTT/));
+        expect(mockExit).toHaveBeenCalledWith(1, false);
     });
 
     it("Handles reconnecting to MQTT", async () => {
@@ -1300,6 +1415,38 @@ describe("Controller", () => {
         expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/Failed to write state to '\/'/));
     });
 
+    it("Should save state atomically through a temporary file", async () => {
+        data.writeEmptyState();
+        await controller.start();
+        const device = getZ2MDevice("bulb");
+        await controller.publishEntityState(device, {state: "ON"});
+        // @ts-expect-error private
+        controller.state.save();
+        expect(data.readState()[device.ieeeAddr]).toStrictEqual({state: "ON"});
+        expect(fs.existsSync(path.join(data.mockDir, "state.json.tmp"))).toBeFalsy();
+    });
+
+    it("Should keep the previous state file when saving fails", async () => {
+        data.writeDefaultState();
+        const stateFile = path.join(data.mockDir, "state.json");
+        const previous = fs.readFileSync(stateFile, "utf8");
+        await controller.start();
+        await controller.publishEntityState(getZ2MDevice("bulb"), {state: "OFF", brightness: 1});
+        // A directory in place of the temporary file makes the write fail before the state file is touched
+        const tmpFile = `${stateFile}.tmp`;
+        fs.mkdirSync(tmpFile);
+        mockLogger.error.mockClear();
+
+        try {
+            // @ts-expect-error private
+            controller.state.save();
+            expect(mockLogger.error).toHaveBeenCalledWith(expect.stringMatching(/Failed to write state to/));
+            expect(fs.readFileSync(stateFile, "utf8")).toStrictEqual(previous);
+        } finally {
+            fs.rmSync(tmpFile, {recursive: true, force: true});
+        }
+    });
+
     it("Publish should not cache when set", async () => {
         settings.set(["advanced", "cache_state"], false);
         data.writeEmptyState();
@@ -1320,6 +1467,7 @@ describe("Controller", () => {
         await flushPromises();
         // @ts-expect-error private
         expect(controller.state.state).toStrictEqual(new Map());
+        expect(mockLogger.warning).toHaveBeenCalledWith(expect.stringMatching(/Failed to load state from file .* \(corrupt file\?\)/));
     });
 
     it("Start controller with force_disable_retain", async () => {

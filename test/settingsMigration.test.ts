@@ -891,7 +891,7 @@ describe("Settings Migration", () => {
                 server: "mqtt://localhost",
             },
         };
-        const DEFAULT_STATE: Record<string, unknown> = {
+        const DEFAULT_STATE: Record<string | number, object> = {
             "0x000b57fffec6a5b2": {
                 state: "ON",
                 brightness: 50,

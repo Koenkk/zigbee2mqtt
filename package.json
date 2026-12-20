@@ -1,6 +1,6 @@
 {
     "name": "zigbee2mqtt",
-    "version": "2.14.3-dev",
+    "version": "2.14.4-dev",
     "description": "Zigbee to MQTT bridge using Zigbee-herdsman",
     "main": "index.js",
     "types": "dist/types/api.d.ts",
@@ -10,7 +10,7 @@
         "url": "git+https://github.com/Koenkk/zigbee2mqtt.git"
     },
     "engines": {
-        "node": "^22.2.0 || ^24 || <=26.2"
+        "node": "^22.2.0 || ^24 || ^26.13"
     },
     "keywords": [
         "xiaomi",
@@ -46,26 +46,26 @@
         "bind-decorator": "^1.0.11",
         "debounce": "^4.0.0",
         "fast-deep-equal": "^3.1.3",
-        "fflate": "^0.8.3",
-        "humanize-duration": "^3.35.1",
-        "js-yaml": "^5.5.0",
-        "mqtt": "^5.16.1",
+        "fflate": "^0.8.4",
+        "humanize-duration": "^3.36.1",
+        "js-yaml": "^5.6.0",
+        "mqtt": "^5.17.0",
         "semver": "^7.8.6",
-        "srvx": "^1.0.8",
+        "srvx": "^1.0.10",
         "throttleit": "^3.0.0",
         "winston": "^3.19.0",
         "winston-syslog": "^2.7.1",
         "winston-transport": "^4.9.0",
-        "ws": "^8.23.0",
-        "zigbee-herdsman": "11.2.1",
-        "zigbee-herdsman-converters": "26.135.0",
+        "ws": "^8.23.2",
+        "zigbee-herdsman": "11.4.2",
+        "zigbee-herdsman-converters": "26.144.0",
         "zigbee2mqtt-frontend": "0.9.21",
-        "zigbee2mqtt-windfront": "2.15.3"
+        "zigbee2mqtt-windfront": "2.15.5"
     },
     "devDependencies": {
-        "@biomejs/biome": "^2.6.8",
+        "@biomejs/biome": "^2.6.11",
         "@types/humanize-duration": "^3.27.4",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.12",
         "@types/readable-stream": "4.0.25",
         "@types/ws": "8.18.2",
         "@vitest/coverage-v8": "^4.1.11",

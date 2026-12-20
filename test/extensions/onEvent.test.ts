@@ -177,5 +177,8 @@ describe("Extension: OnEvent", () => {
             throw new Error("Failed");
         });
         await controller.addExtension(new OnEvent(...controller.extensionArgs));
+        expect(deviceOnEventSpy).toHaveBeenLastCalledWith(expect.objectContaining({type: "start"}));
+        await vi.advanceTimersByTimeAsync(10000);
+        await flushPromises();
     });
 });

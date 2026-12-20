@@ -189,7 +189,7 @@ export class Frontend extends Extension {
 
     @bind private onWebSocketConnection(ws: WebSocket): void {
         if (this.websocketPingInterval === undefined && this.websocketPingIntervalMs > 0) {
-            this.websocketPingInterval = setInterval(this.pingWebSocketClients, this.websocketPingIntervalMs);
+            this.websocketPingInterval = setInterval(this.pingWebSocketClients, this.websocketPingIntervalMs).unref();
         }
 
         this.aliveClients.add(ws);

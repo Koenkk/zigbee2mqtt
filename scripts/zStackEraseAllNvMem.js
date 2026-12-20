@@ -2,10 +2,12 @@ const {ZnpCommandStatus, NvSystemIds} = require("zigbee-herdsman/dist/adapter/z-
 const {ZnpVersion} = require("zigbee-herdsman/dist/adapter/z-stack/adapter/tstype");
 const {Subsystem} = require("zigbee-herdsman/dist/adapter/z-stack/unpi/constants");
 const {Znp} = require("zigbee-herdsman/dist/adapter/z-stack/znp");
+const {AdapterTransport} = require("zigbee-herdsman/dist/adapter/transport");
 
 class ZStackNvMemEraser {
     constructor(device) {
-        this.znp = new Znp(device, 115200, false);
+        this.transport = new AdapterTransport({path: device, baudRate: 115200, rtscts: false});
+        this.znp = new Znp(this.transport);
     }
 
     async start() {
@@ -33,6 +35,7 @@ class ZStackNvMemEraser {
 
         await this.clearAllNvMemItems();
 
+        await this.znp.close();
         process.exit(0);
     }
 
@@ -54,7 +57,7 @@ class ZStackNvMemEraser {
         console.log(`Clearing all NVMEM items, from 0 to ${maxNvMemId}`);
         for (let id = 0; id <= maxNvMemId; id++) {
             let len;
-            const needOsal = !(this.version.product === ZnpVersion.zStack3x0 && id <= 7);
+            const needOsal = !(this.version.product === ZnpVersion.ZStack3x0 && id <= 7);
             if (needOsal) {
                 const lengthRes = await this.znp.request(Subsystem.SYS, "osalNvLength", {id: id});
                 len = lengthRes.payload.length;
@@ -91,4 +94,7 @@ if (processArgs.length !== 1) {
 
 const eraser = new ZStackNvMemEraser(processArgs[0]);
 
-void eraser.start();
+eraser.start().catch((e) => {
+    console.error(e);
+    process.exit(1);
+});
