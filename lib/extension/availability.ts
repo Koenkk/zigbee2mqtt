@@ -328,44 +328,49 @@ export default class Availability extends Extension {
                     const endpoints = device.definition?.endpoint !== undefined ? Object.keys(device.definition.endpoint(device.zh)) : ["default"];
                     logger.warning(`eps '${endpoints}'`);
                     for (const e of endpoints) {
+                        const state_key =
+                            e !== "default" && device.definition?.meta?.multiEndpoint && !device.definition.meta.multiEndpointSkip?.includes("state")
+                                ? `state_${e}`
+                                : "state";
+                        logger.warning(`'${state_key}'`);
+                        logger.warning(`ep '${e}'`);
                         // Color and color temperature converters do both, only needs to be called once.
                         for (const item of RETRIEVE_ON_RECONNECT) {
-                            logger.warning(`ep '${e}'`);
-                            if (item.condition && this.state.get(device) && !item.condition(`${this.state.get(device)[`state_${e}`]}`)) {
+                            if (item.condition && this.state.get(device) && !item.condition(`${this.state.get(device)[state_key]}`)) {
                                 continue;
                             }
                             // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
-                            const converters = device.definition!.toZigbee.filter((c) => !c.key || c.key.find((k) => item.keys.includes(k)));
+                            const converter = device.definition!.toZigbee.find(
+                                (c) =>
+                                    !c.key ||
+                                    (c.key.find((k) => item.keys.includes(k)) && (e === "default" || !c.endpoints || c.endpoints?.includes(e))),
+                            );
                             const options: KeyValue = device.options;
                             const state = this.state.get(device);
-                            const deviceExposesChanged = (): void => this.eventBus.emitExposesAndDevicesChanged(device);
-                            const publish = (payload: KeyValue) => this.publishEntityState(device, payload);
-                            for (const converter of converters) {
-                                if (converter.endpoints && !converter.endpoints?.includes(e)) continue;
-                                logger.warning(`Read '${state.state}': '${item.keys}' on ep ${e}`);
-                                const meta: zhc.Tz.Meta = {
-                                    message: state,
-                                    // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
-                                    mapped: device.definition!,
-                                    endpoint_name: e !== "default" ? e : undefined,
-                                    options,
-                                    state,
-                                    device: device.zh,
-                                    /* v8 ignore start */
-                                    deviceExposesChanged,
-                                    /* v8 ignore stop */
-                                    /* v8 ignore next */
-                                    publish,
-                                };
+                            logger.warning(`Read '${state[state_key]}': '${item.keys}' on ep ${e}`);
+                            const meta: zhc.Tz.Meta = {
+                                message: state,
+                                // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
+                                mapped: device.definition!,
+                                endpoint_name: e !== "default" ? e : undefined,
+                                options,
+                                state,
+                                device: device.zh,
+                                /* v8 ignore start */
+                                deviceExposesChanged: (): void => this.eventBus.emitExposesAndDevicesChanged(device),
+                                /* v8 ignore stop */
+                                /* v8 ignore next */
+                                publish: (payload: KeyValue) => this.publishEntityState(device, payload),
+                            };
 
-                                try {
-                                    const endpoint = device.endpoint(e);
-                                    assert(endpoint);
-                                    await converter?.convertGet?.(endpoint, item.keys[0], meta);
-                                } catch (error) {
-                                    logger.error(`Failed to read state of '${device.name}' after reconnect (${(error as Error).message})`);
-                                }
+                            try {
+                                const endpoint = device.endpoint(e);
+                                assert(endpoint);
+                                await converter?.convertGet?.(endpoint, item.keys[0], meta);
+                            } catch (error) {
+                                logger.error(`Failed to read state of '${device.name}' after reconnect (${(error as Error).message})`);
                             }
+
                             await utils.sleep(0.25);
                         }
                     }
