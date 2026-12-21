@@ -2065,6 +2065,27 @@ describe("Extension: Publish", () => {
         });
     });
 
+    it("Should skip non-device entries in membersState when recalling a scene", async () => {
+        const bulbColor = devices.bulb_color;
+        const group = groups.group_1;
+        group.members.push(bulbColor.getEndpoint(1)!);
+        bulbColor.getEndpoint(1)!.meta.scenes = {"98_1": {name: "Test", state: {state: "ON"}}};
+
+        const origResolve = controller.zigbee.resolveEntity.bind(controller.zigbee);
+        const resolveSpy = vi.spyOn(controller.zigbee, "resolveEntity").mockImplementation((key) => {
+            if (key === bulbColor.ieeeAddr) return origResolve("group_2");
+            return origResolve(key);
+        });
+
+        mockMQTTPublishAsync.mockClear();
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({scene_recall: 98}));
+        await flushPromises();
+
+        expect(resolveSpy).toHaveBeenCalledWith(bulbColor.ieeeAddr);
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/bulb_color", expect.anything(), expect.anything());
+        resolveSpy.mockRestore();
+    });
+
     describe("Transaction Response", () => {
         it("Should respond on /request/set and /request/get", async () => {
             const endpoint = devices.bulb_color.getEndpoint(1)!;
