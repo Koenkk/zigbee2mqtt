@@ -43,7 +43,7 @@
     "homepage": "https://koenkk.github.io/zigbee2mqtt",
     "dependencies": {
         "zigbee-herdsman": "11.4.2",
-        "zigbee-herdsman-converters": "26.144.0"
+        "zigbee-herdsman-converters": "26.145.0"
     },
     "devDependencies": {},
     "bin": {
