@@ -1077,4 +1077,64 @@ describe("Extension: Groups", () => {
         });
         expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({state: "ON", brightness: 110}), {retain: false, qos: 0});
     });
+
+    it("Should skip reconciling group state when a member has no definition yet", async () => {
+        const bulbColor = devices.bulb_color;
+        const dimmer = devices.InovelliVZM31SN;
+        const group = groups.group_1;
+        const groupEntity = controller.zigbee.resolveEntity(group.groupID)!;
+        const bulbEntity = controller.zigbee.resolveEntity(bulbColor.ieeeAddr)!;
+
+        group.members.push(bulbColor.getEndpoint(1)!);
+        group.members.push(dimmer.getEndpoint(1)!);
+        controller.state.set(groupEntity, {
+            state: "ON",
+            brightness: 120,
+            color_temp: 181,
+            color_mode: "color_temp",
+        });
+
+        const originalDefinition = bulbEntity.definition;
+        bulbEntity.definition = undefined;
+
+        try {
+            const groupsExtension = [...controller.extensions].find((e) => e.constructor.name === "Groups")!;
+            await groupsExtension.start();
+
+            expect(controller.state.get(groupEntity)).toStrictEqual({
+                state: "ON",
+                brightness: 120,
+                color_temp: 181,
+                color_mode: "color_temp",
+            });
+        } finally {
+            bulbEntity.definition = originalDefinition;
+        }
+    });
+
+    it("Should clear cached group state without publishing {} when all cached attributes become unsupported, and not republish to members", async () => {
+        const bulbColor = devices.bulb_color;
+        const dimmer = devices.InovelliVZM31SN;
+        const group = groups.group_1;
+        const groupEntity = controller.zigbee.resolveEntity(group.groupID)!;
+
+        group.members.push(bulbColor.getEndpoint(1)!);
+        group.members.push(dimmer.getEndpoint(1)!);
+
+        await mockMQTTEvents.message("zigbee2mqtt/group_1/set", stringify({color_temp: 181}));
+        await flushPromises();
+        expect(controller.state.get(groupEntity)).toStrictEqual({
+            color_temp: 181,
+            color_mode: "color_temp",
+        });
+
+        // Removing bulb_color leaves only dimmer, which supports neither color_temp nor color_mode -> state becomes {}
+        mockMQTTPublishAsync.mockClear();
+        mockMQTTEvents.message("zigbee2mqtt/bridge/request/group/members/remove", stringify({group: "group_1", device: "bulb_color"}));
+        await flushPromises();
+
+        expect(controller.state.exists(groupEntity)).toBe(false);
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/group_1", stringify({}), expect.anything());
+        expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith("zigbee2mqtt/InovelliVZM31SN", expect.anything(), expect.anything());
+    });
 });

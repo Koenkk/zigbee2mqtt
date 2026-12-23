@@ -28,7 +28,7 @@ export default class Groups extends Extension {
     // biome-ignore lint/suspicious/useAwait: API
     override async start(): Promise<void> {
         for (const group of this.zigbee.groupsIterator()) {
-            this.state.reconcileGroup(group);
+            this.reconcileGroup(group);
         }
 
         this.eventBus.onStateChange(this, this.onStateChange);
@@ -42,8 +42,36 @@ export default class Groups extends Extension {
         });
     }
 
+    private reconcileGroup(group: Group): boolean {
+        if (!this.state.exists(group)) {
+            return false;
+        }
+
+        const currentState = this.state.get(group);
+        const members = [...group.membersDevices()];
+
+        if (members.some((d) => !d.definition)) {
+            return false;
+        }
+
+        const exposes = members.flatMap((d) => d.exposes());
+        const filteredState = utils.filterSupportedState(currentState, exposes);
+
+        if (Object.keys(filteredState).length === Object.keys(currentState).length) {
+            return false;
+        }
+
+        this.state.remove(group.ID);
+
+        if (Object.keys(filteredState).length > 0) {
+            this.state.set(group, filteredState, "publishCached");
+        }
+
+        return true;
+    }
+
     private async reconcileAndPublishGroup(group: Group): Promise<void> {
-        if (this.state.reconcileGroup(group)) {
+        if (this.reconcileGroup(group) && this.state.exists(group)) {
             await this.publishEntityState(group, this.state.get(group), "publishCached");
         }
     }
