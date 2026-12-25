@@ -234,8 +234,14 @@ export class Frontend extends Extension {
                 payload.linkquality = device.zh.linkquality;
             }
 
-            ws.send(stringify({topic: device.name, payload}));
+            ws.send(stringify({topic: device.name, payload: {...payload, ...this.getLastHop(device)}}));
         }
+    }
+
+    private getLastHop(device: Device): KeyValue {
+        const lastHop = device.zh.lastHopAddress !== undefined ? this.zigbee.deviceByNetworkAddress(device.zh.lastHopAddress) : undefined;
+
+        return {last_hop: lastHop?.ieeeAddr ?? null, last_hop_linkquality: lastHop?.zh.directLinkquality ?? null};
     }
 
     @bind private onMQTTPublishMessageOrEntityState(data: eventdata.MQTTMessagePublished | eventdata.PublishEntityState): void {
@@ -257,7 +263,7 @@ export class Frontend extends Extension {
         } else {
             // PublishEntityState
             topic = data.entity.name;
-            payload = data.message;
+            payload = data.entity.isDevice() ? {...data.message, ...this.getLastHop(data.entity)} : data.message;
         }
 
         for (const client of this.wss.clients) {
