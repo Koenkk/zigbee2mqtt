@@ -1475,7 +1475,7 @@ describe("Extension: HomeAssistant", () => {
             max_temp: "35",
             min_temp: "5",
             mode_command_topic: "zigbee2mqtt/TS0601_thermostat/set/system_mode",
-            mode_state_template: '{% if "system_mode" in value_json %}{{ value_json["system_mode"] }}{% endif %}',
+            mode_state_template: `{% if "system_mode" in value_json %}{% set mode = value_json["system_mode"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}{% endif %}`,
             mode_state_topic: "zigbee2mqtt/TS0601_thermostat",
             modes: ["heat", "auto", "off"],
             name: null,
@@ -1737,7 +1737,7 @@ describe("Extension: HomeAssistant", () => {
             max_temp: "30",
             min_temp: "5",
             mode_command_topic: "zigbee2mqtt/bosch_radiator/set/system_mode",
-            mode_state_template: '{% if "system_mode" in value_json %}{{ value_json["system_mode"] }}{% endif %}',
+            mode_state_template: `{% if "system_mode" in value_json %}{% set mode = value_json["system_mode"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}{% endif %}`,
             mode_state_topic: "zigbee2mqtt/bosch_radiator",
             modes: ["heat"],
             name: null,
@@ -1953,6 +1953,33 @@ describe("Extension: HomeAssistant", () => {
         expect(climateExpose.features.find((f) => f.name === "system_mode")).toMatchObject({
             values: ["off", "auto", "heat", "emergency_heating"],
         });
+    });
+
+    it("Should map emergency_heating to heat for climate which does not expose it", () => {
+        // e.g. Hive SLR heating endpoints, these report emergency_heating while boosting
+        const climateExpose = new zhc.Climate()
+            .withSetpoint("occupied_heating_setpoint", 5, 32, 0.5)
+            .withLocalTemperature()
+            .withSystemMode(["off", "auto", "heat"])
+            .withEndpoint("heat");
+        const device = {
+            definition: {},
+            isDevice: (): boolean => true,
+            isGroup: (): boolean => false,
+            endpoint: () => undefined,
+            options: {},
+            exposes: (): zhc.Expose[] => [climateExpose],
+            zh: {endpoints: []},
+        } as Device;
+
+        // @ts-expect-error private
+        const configs = extension.getConfigs(device);
+        const climate = configs.find((c) => c.type === "climate" && c.object_id === "climate_heat");
+        expect(climate).toBeDefined();
+        expect(climate!.discovery_payload.modes).toStrictEqual(["off", "auto", "heat"]);
+        expect(climate!.discovery_payload.mode_state_template).toStrictEqual(
+            `{% if "system_mode_heat" in value_json %}{% set mode = value_json["system_mode_heat"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}{% endif %}`,
+        );
     });
 
     it("Should discover devices with cover_position", () => {
