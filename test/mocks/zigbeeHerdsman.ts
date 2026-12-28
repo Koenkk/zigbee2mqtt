@@ -263,6 +263,7 @@ export class Device {
     lastSeen: number | undefined;
     isDeleted: boolean;
     linkquality?: number;
+    lastHopAddress?: number;
     lqi: Mock<() => Promise<LQITableEntry[]>>;
     routingTable: Mock<() => Promise<RoutingTableEntry[]>>;
     bindingTable: Mock<() => Promise<BindingTableEntry[]>>;

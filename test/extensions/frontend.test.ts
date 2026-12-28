@@ -155,6 +155,8 @@ describe("Extension: Frontend", () => {
 
     afterEach(async () => {
         delete devices.bulb.linkquality;
+        delete devices.remote.lastHopAddress;
+        delete devices.bulb_color.lastHopAddress;
         await controller?.stop();
         await flushPromises();
     });
@@ -231,14 +233,18 @@ describe("Extension: Frontend", () => {
         await controller.start();
         mockWSClient.readyState = "open";
         mockWS.clients.add(mockWSClient);
+        devices.remote.lastHopAddress = devices.bulb.networkAddress;
         await mockWSEvents.connection(mockWSClient);
         devices.bulb_color.linkquality = 20;
+        devices.bulb_color.lastHopAddress = devices.bulb.networkAddress;
 
         const allTopics = mockWSClient.send.mock.calls.map(([m]) => JSON.parse(m).topic);
         expect(allTopics).toContain("bridge/devices");
         expect(allTopics).toContain("bridge/info");
         expect(mockWSClient.send).toHaveBeenCalledWith(stringify({topic: "bridge/state", payload: {state: "online"}}));
-        expect(mockWSClient.send).toHaveBeenCalledWith(stringify({topic: "remote", payload: {brightness: 255}}));
+        expect(mockWSClient.send).toHaveBeenCalledWith(stringify({topic: "remote", payload: {brightness: 255, last_hop: devices.bulb.ieeeAddr}}));
+        // @ts-expect-error private
+        expect(stringify(Object.fromEntries(controller.state.state))).not.toContain("last_hop");
 
         // Message
         mockMQTTPublishAsync.mockClear();
@@ -251,6 +257,7 @@ describe("Extension: Frontend", () => {
             stringify({
                 state: "ON",
                 linkquality: 20,
+                last_hop: devices.bulb.ieeeAddr,
                 update: {installed_version: -1, latest_version: -1},
             }),
             {retain: false, qos: 0},
@@ -278,6 +285,7 @@ describe("Extension: Frontend", () => {
                 payload: {
                     state: "ON",
                     linkquality: 20,
+                    last_hop: devices.bulb.ieeeAddr,
                     update: {installed_version: -1, latest_version: -1},
                 },
             }),
@@ -303,6 +311,7 @@ describe("Extension: Frontend", () => {
                     state: "ON",
                     brightness: 90,
                     linkquality: 20,
+                    last_hop: devices.bulb.ieeeAddr,
                     update: {installed_version: -1, latest_version: -1},
                 },
             }),
@@ -321,8 +330,25 @@ describe("Extension: Frontend", () => {
         mockWS.clients.add(mockWSClient);
         await mockWSEvents.connection(mockWSClient);
         expect(mockWSClient.send).toHaveBeenCalledWith(
-            stringify({topic: "remote", payload: {brightness: 255, last_seen: "1970-01-01T00:00:01.000Z"}}),
+            stringify({topic: "remote", payload: {brightness: 255, last_seen: "1970-01-01T00:00:01.000Z", last_hop: devices.bulb.ieeeAddr}}),
         );
+    });
+
+    it("Leaves out a last hop that is not a known device", async () => {
+        devices.bulb_color.lastHopAddress = 9999;
+        controller = new Controller(vi.fn(), vi.fn());
+        await controller.start();
+        mockMQTTPublishAsync.mockClear();
+        mockWSClient.readyState = "open";
+        mockWS.clients.add(mockWSClient);
+        await mockWSEvents.connection(mockWSClient);
+        await mockMQTTEvents.message("zigbee2mqtt/bulb_color/set", stringify({state: "ON"}));
+        await flushPromises();
+
+        expect(mockMQTTPublishAsync).toHaveBeenCalledWith("zigbee2mqtt/bulb_color", expect.any(String), expect.any(Object));
+        for (const [message] of [...mockWSClient.send.mock.calls, ...mockMQTTPublishAsync.mock.calls.map(([, payload]) => [payload])]) {
+            expect(message).not.toContain("last_hop");
+        }
     });
 
     it("onRequest/onUpgrade", async () => {
