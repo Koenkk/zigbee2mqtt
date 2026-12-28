@@ -122,8 +122,8 @@ export class Controller {
 
             await this.zigbee.start(abortSignal);
         } catch (error) {
-            // skip if aborted by `stop`, it takes care of exiting (requests failing because of a disconnect can throw other errors)
-            if (!abortSignal.aborted) {
+            // skip if aborted by `stop`
+            if (error !== "SIGINT" && error !== "SIGTERM" && error !== "STOPABORT") {
                 logger.error("Failed to start zigbee-herdsman");
                 logger.error(
                     "Check https://www.zigbee2mqtt.io/guide/installation/20_zigbee2mqtt-fails-to-start_crashes-runtime.html for possible solutions",

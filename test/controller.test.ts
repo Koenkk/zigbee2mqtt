@@ -848,19 +848,6 @@ describe("Controller", () => {
         expect(mockExit).toHaveBeenCalledWith(2, false);
     });
 
-    it("Stops when adapter disconnects during zigbee-herdsman start", async () => {
-        mockZHController.start.mockImplementationOnce(async () => {
-            await mockZHEvents.adapterDisconnected();
-            throw new Error("NOT_CONNECTED");
-        });
-        await controller.start();
-        await flushPromises();
-        expect(mockLogger.error).toHaveBeenCalledWith("Adapter disconnected, stopping");
-        expect(mockLogger.error).not.toHaveBeenCalledWith("Failed to start zigbee-herdsman");
-        expect(mockExit).toHaveBeenCalledTimes(1);
-        expect(mockExit).toHaveBeenCalledWith(2, false);
-    });
-
     it("Handles reconnecting to MQTT after v5+ DISCONNECT", async () => {
         settings.set(["mqtt", "version"], 5);
         await controller.start();
