@@ -67,6 +67,8 @@ export default class Zigbee {
         let startResult: StartResult;
         try {
             this.#herdsman = new Controller(herdsmanSettings);
+            // register before `start`, adapter can disconnect any time after it is opened (e.g. while resolving definitions below)
+            this.#herdsman.on("adapterDisconnected", () => this.eventBus.emitAdapterDisconnected());
             startResult = await this.#herdsman.start(abortSignal);
         } catch (error) {
             logger.error("Error while starting zigbee-herdsman");
@@ -80,7 +82,6 @@ export default class Zigbee {
             return false;
         }
 
-        this.#herdsman.on("adapterDisconnected", () => this.eventBus.emitAdapterDisconnected());
         this.#herdsman.on("lastSeenChanged", (data: ZHEvents.LastSeenChangedPayload) => {
             // biome-ignore lint/style/noNonNullAssertion: assumed valid
             this.eventBus.emitLastSeenChanged({device: this.resolveDevice(data.device.ieeeAddr)!, reason: data.reason});

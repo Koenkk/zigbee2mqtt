@@ -114,17 +114,16 @@ export class Controller {
 
         // Start zigbee
         try {
-            const started = await this.zigbee.start(abortSignal);
+            // register before `start` to not miss a disconnect during startup, `stop` aborts the start
+            this.eventBus.onAdapterDisconnected(this, async () => {
+                logger.error("Adapter disconnected, stopping");
+                await this.stop(false, 2);
+            });
 
-            if (started) {
-                this.eventBus.onAdapterDisconnected(this, async () => {
-                    logger.error("Adapter disconnected, stopping");
-                    await this.stop(false, 2);
-                });
-            }
+            await this.zigbee.start(abortSignal);
         } catch (error) {
-            // skip if aborted by `stop`
-            if (error !== "SIGINT" && error !== "SIGTERM" && error !== "STOPABORT") {
+            // skip if aborted by `stop`, it takes care of exiting (requests failing because of a disconnect can throw other errors)
+            if (!abortSignal.aborted) {
                 logger.error("Failed to start zigbee-herdsman");
                 logger.error(
                     "Check https://www.zigbee2mqtt.io/guide/installation/20_zigbee2mqtt-fails-to-start_crashes-runtime.html for possible solutions",
