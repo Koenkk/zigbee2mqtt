@@ -390,6 +390,22 @@ describe("Extension: HomeAssistant", () => {
         expect(configs.find((config) => config.object_id === "voltage")?.discovery_payload).not.toHaveProperty("type");
     });
 
+    it("Should allow expose-level Home Assistant metadata to override or remove state_class", () => {
+        const getStateClass = (homeassistant?: zhc.Expose["homeassistant"]): unknown => {
+            const expose = new zhc.Numeric("energy", zhc.access.STATE).withUnit("kWh");
+            if (homeassistant) expose.withHomeAssistant(homeassistant);
+            // @ts-expect-error private
+            const configs = extension.getConfigs(createDevice([expose]));
+            const payload = configs.find((config) => config.object_id === "energy")?.discovery_payload;
+            assert(payload);
+            return "state_class" in payload ? payload.state_class : "absent";
+        };
+
+        expect(getStateClass()).toStrictEqual("total_increasing");
+        expect(getStateClass({stateClass: "total"})).toStrictEqual("total");
+        expect(getStateClass({stateClass: null})).toStrictEqual("absent");
+    });
+
     it("Should only set illuminance device_class when unit is lx", () => {
         const illuminanceLuxExpose = new zhc.Numeric("illuminance", zhc.access.STATE).withUnit("lx");
         const illuminancePercentExpose = new zhc.Numeric("illuminance", zhc.access.STATE).withUnit("%").withEndpoint("l2");
