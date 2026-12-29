@@ -431,6 +431,12 @@ const applyHomeAssistantExposeMetadata = (payload: DiscoveryEntry, homeAssistant
         payload.discovery_payload.device_class = homeAssistant.deviceClass;
     }
 
+    if (homeAssistant.stateClass === null) {
+        delete payload.discovery_payload.state_class;
+    } else if (homeAssistant.stateClass !== undefined) {
+        payload.discovery_payload.state_class = homeAssistant.stateClass;
+    }
+
     if (homeAssistant.enabledByDefault !== undefined) {
         payload.discovery_payload.enabled_by_default = homeAssistant.enabledByDefault;
     }
