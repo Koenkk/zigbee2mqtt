@@ -1,6 +1,8 @@
 ARG TARGETPLATFORM
 
-FROM alpine:3.25 AS base
+# Use Alpine 3.24 for now as it's the latest version with Node.js 24.
+# Later version have Node.js 26 which is affected by https://github.com/serialport/node-serialport/issues/3148
+FROM alpine:3.24 AS base
 
 ENV NODE_ENV=production
 WORKDIR /app
