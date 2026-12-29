@@ -64,6 +64,7 @@ export declare class HomeAssistant extends Extension {
     onZigbeeEvent(data: {
         device: Device;
     }): Promise<void>;
+    onDeviceInterview(data: eventdata.DeviceInterview): Promise<void>;
     onScenesChanged(data: eventdata.ScenesChanged): Promise<void>;
     private getDevicePayload;
     adjustMessageBeforePublish(entity: Device | Group | Bridge, message: KeyValue): void;
