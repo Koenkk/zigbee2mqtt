@@ -431,6 +431,12 @@ const applyHomeAssistantExposeMetadata = (payload: DiscoveryEntry, homeAssistant
         payload.discovery_payload.device_class = homeAssistant.deviceClass;
     }
 
+    if (homeAssistant.stateClass === null) {
+        delete payload.discovery_payload.state_class;
+    } else if (homeAssistant.stateClass !== undefined) {
+        payload.discovery_payload.state_class = homeAssistant.stateClass;
+    }
+
     if (homeAssistant.enabledByDefault !== undefined) {
         payload.discovery_payload.enabled_by_default = homeAssistant.enabledByDefault;
     }
@@ -577,8 +583,7 @@ export class HomeAssistant extends Extension {
         this.eventBus.onGroupMembersChanged(this, this.onGroupMembersChanged);
         this.eventBus.onDeviceAnnounce(this, this.onZigbeeEvent);
         this.eventBus.onDeviceJoined(this, this.onZigbeeEvent);
-        // TODO: this is triggering for any `data.status`?
-        this.eventBus.onDeviceInterview(this, this.onZigbeeEvent);
+        this.eventBus.onDeviceInterview(this, this.onDeviceInterview);
         this.eventBus.onDeviceMessage(this, this.onZigbeeEvent);
         this.eventBus.onScenesChanged(this, this.onScenesChanged);
         this.eventBus.onEntityOptionsChanged(this, async (data) => await this.discover(data.entity));
@@ -786,18 +791,15 @@ export class HomeAssistant extends Extension {
                         mode.values.splice(mode.values.indexOf("sleep"), 1);
                     }
                     discoveryEntry.discovery_payload.mode_state_topic = true;
-                    discoveryEntry.discovery_payload.mode_state_template = stateValueTemplate(mode.property);
-                    discoveryEntry.discovery_payload.modes = mode.values;
-                    if (mode.values.includes("emergency_heating")) {
-                        // 'emergency_heating' (e.g. Hive SLR boost) is not a valid Home Assistant HVAC mode,
-                        // reporting it would make Home Assistant reject every state update. Report it as 'heat'
-                        // and don't offer it as a mode; it can still be set via MQTT or the frontend.
-                        discoveryEntry.discovery_payload.mode_state_template = stateValueTemplate(
-                            mode.property,
-                            `{% set mode = value_json["${mode.property}"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}`,
-                        );
-                        discoveryEntry.discovery_payload.modes = mode.values.filter((v) => v !== "emergency_heating");
-                    }
+                    // 'emergency_heating' (e.g. Hive SLR boost) is not a valid Home Assistant HVAC mode,
+                    // reporting it would make Home Assistant reject every state update. Report it as 'heat'
+                    // and don't offer it as a mode; it can still be set via MQTT or the frontend.
+                    // Devices can report it without exposing it (e.g. the Hive SLR heating endpoints), so always map it.
+                    discoveryEntry.discovery_payload.mode_state_template = stateValueTemplate(
+                        mode.property,
+                        `{% set mode = value_json["${mode.property}"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}`,
+                    );
+                    discoveryEntry.discovery_payload.modes = mode.values.filter((v) => v !== "emergency_heating");
                     discoveryEntry.discovery_payload.mode_command_topic = true;
                 }
 
@@ -2170,6 +2172,16 @@ export class HomeAssistant extends Extension {
     @bind async onZigbeeEvent(data: {device: Device}): Promise<void> {
         if (!this.getDiscovered(data.device).discovered) {
             await this.discover(data.device);
+        }
+    }
+
+    @bind async onDeviceInterview(data: eventdata.DeviceInterview): Promise<void> {
+        if (data.status === "successful") {
+            // A re-interview can change what the discovery payloads carry (e.g. `sw_version` after a firmware update),
+            // also for a device that is already discovered. `discover()` only publishes the payloads that changed.
+            await this.discover(data.device);
+        } else {
+            await this.onZigbeeEvent(data);
         }
     }
 

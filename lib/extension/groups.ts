@@ -27,8 +27,59 @@ export default class Groups extends Extension {
 
     // biome-ignore lint/suspicious/useAwait: API
     override async start(): Promise<void> {
+        for (const group of this.zigbee.groupsIterator()) {
+            this.reconcileGroup(group);
+        }
+
         this.eventBus.onStateChange(this, this.onStateChange);
         this.eventBus.onMQTTMessage(this, this.onMQTTMessage);
+        this.eventBus.onGroupMembersChanged(this, (data) => this.reconcileAndPublishGroup(data.group));
+        this.eventBus.onDeviceLeave(this, this.reconcileAllGroups);
+        this.eventBus.onEntityRemoved(this, async (data) => {
+            if (data.entity.isDevice()) {
+                await this.reconcileAllGroups();
+            }
+        });
+    }
+
+    private reconcileGroup(group: Group): boolean {
+        if (!this.state.exists(group)) {
+            return false;
+        }
+
+        const currentState = this.state.get(group);
+        const members = [...group.membersDevices()];
+
+        if (members.some((d) => !d.definition)) {
+            return false;
+        }
+
+        const exposes = members.flatMap((d) => d.exposes());
+        const filteredState = utils.filterSupportedState(currentState, exposes);
+
+        if (Object.keys(filteredState).length === Object.keys(currentState).length) {
+            return false;
+        }
+
+        this.state.remove(group.ID);
+
+        if (Object.keys(filteredState).length > 0) {
+            this.state.set(group, filteredState, "publishCached");
+        }
+
+        return true;
+    }
+
+    private async reconcileAndPublishGroup(group: Group): Promise<void> {
+        if (this.reconcileGroup(group) && this.state.exists(group)) {
+            await this.publishEntityState(group, this.state.get(group), "publishCached");
+        }
+    }
+
+    @bind private async reconcileAllGroups(): Promise<void> {
+        for (const group of this.zigbee.groupsIterator()) {
+            await this.reconcileAndPublishGroup(group);
+        }
     }
 
     @bind async onStateChange(data: eventdata.StateChange): Promise<void> {

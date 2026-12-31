@@ -277,8 +277,10 @@ export default class Publish extends Extension {
 
                     if (result?.membersState && optimistic) {
                         for (const [ieeeAddr, state] of Object.entries(result.membersState)) {
-                            const member = this.zigbee.resolveEntity(ieeeAddr) as Device;
-                            addToToPublish(member, utils.filterSupportedState(state, member.exposes()));
+                            const member = this.zigbee.resolveEntity(ieeeAddr);
+                            if (member instanceof Device) {
+                                addToToPublish(member, utils.filterSupportedState(state, member.exposes()));
+                            }
                         }
                     }
                 } else if (parsedTopic.type === "get" && converter.convertGet) {

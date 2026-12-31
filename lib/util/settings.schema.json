@@ -995,6 +995,12 @@
                     "title": "QoS",
                     "description": "QoS level for MQTT messages of this group"
                 },
+                "transition": {
+                    "type": "number",
+                    "minimum": 0,
+                    "title": "Transition",
+                    "description": "Default transition time (in seconds) for lights in this group. Ignored for members that don't support transitions. A transition given in the command overrides it."
+                },
                 "off_state": {
                     "type": ["string"],
                     "enum": ["all_members_off", "last_member_state"],

@@ -390,6 +390,22 @@ describe("Extension: HomeAssistant", () => {
         expect(configs.find((config) => config.object_id === "voltage")?.discovery_payload).not.toHaveProperty("type");
     });
 
+    it("Should allow expose-level Home Assistant metadata to override or remove state_class", () => {
+        const getStateClass = (homeassistant?: zhc.Expose["homeassistant"]): unknown => {
+            const expose = new zhc.Numeric("energy", zhc.access.STATE).withUnit("kWh");
+            if (homeassistant) expose.withHomeAssistant(homeassistant);
+            // @ts-expect-error private
+            const configs = extension.getConfigs(createDevice([expose]));
+            const payload = configs.find((config) => config.object_id === "energy")?.discovery_payload;
+            assert(payload);
+            return "state_class" in payload ? payload.state_class : "absent";
+        };
+
+        expect(getStateClass()).toStrictEqual("total_increasing");
+        expect(getStateClass({stateClass: "total"})).toStrictEqual("total");
+        expect(getStateClass({stateClass: null})).toStrictEqual("absent");
+    });
+
     it("Should only set illuminance device_class when unit is lx", () => {
         const illuminanceLuxExpose = new zhc.Numeric("illuminance", zhc.access.STATE).withUnit("lx");
         const illuminancePercentExpose = new zhc.Numeric("illuminance", zhc.access.STATE).withUnit("%").withEndpoint("l2");
@@ -1475,7 +1491,7 @@ describe("Extension: HomeAssistant", () => {
             max_temp: "35",
             min_temp: "5",
             mode_command_topic: "zigbee2mqtt/TS0601_thermostat/set/system_mode",
-            mode_state_template: '{% if "system_mode" in value_json %}{{ value_json["system_mode"] }}{% endif %}',
+            mode_state_template: `{% if "system_mode" in value_json %}{% set mode = value_json["system_mode"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}{% endif %}`,
             mode_state_topic: "zigbee2mqtt/TS0601_thermostat",
             modes: ["heat", "auto", "off"],
             name: null,
@@ -1737,7 +1753,7 @@ describe("Extension: HomeAssistant", () => {
             max_temp: "30",
             min_temp: "5",
             mode_command_topic: "zigbee2mqtt/bosch_radiator/set/system_mode",
-            mode_state_template: '{% if "system_mode" in value_json %}{{ value_json["system_mode"] }}{% endif %}',
+            mode_state_template: `{% if "system_mode" in value_json %}{% set mode = value_json["system_mode"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}{% endif %}`,
             mode_state_topic: "zigbee2mqtt/bosch_radiator",
             modes: ["heat"],
             name: null,
@@ -1953,6 +1969,33 @@ describe("Extension: HomeAssistant", () => {
         expect(climateExpose.features.find((f) => f.name === "system_mode")).toMatchObject({
             values: ["off", "auto", "heat", "emergency_heating"],
         });
+    });
+
+    it("Should map emergency_heating to heat for climate which does not expose it", () => {
+        // e.g. Hive SLR heating endpoints, these report emergency_heating while boosting
+        const climateExpose = new zhc.Climate()
+            .withSetpoint("occupied_heating_setpoint", 5, 32, 0.5)
+            .withLocalTemperature()
+            .withSystemMode(["off", "auto", "heat"])
+            .withEndpoint("heat");
+        const device = {
+            definition: {},
+            isDevice: (): boolean => true,
+            isGroup: (): boolean => false,
+            endpoint: () => undefined,
+            options: {},
+            exposes: (): zhc.Expose[] => [climateExpose],
+            zh: {endpoints: []},
+        } as Device;
+
+        // @ts-expect-error private
+        const configs = extension.getConfigs(device);
+        const climate = configs.find((c) => c.type === "climate" && c.object_id === "climate_heat");
+        expect(climate).toBeDefined();
+        expect(climate!.discovery_payload.modes).toStrictEqual(["off", "auto", "heat"]);
+        expect(climate!.discovery_payload.mode_state_template).toStrictEqual(
+            `{% if "system_mode_heat" in value_json %}{% set mode = value_json["system_mode_heat"] %}{{ 'heat' if mode == 'emergency_heating' else mode }}{% endif %}`,
+        );
     });
 
     it("Should discover devices with cover_position", () => {
@@ -2429,6 +2472,62 @@ describe("Extension: HomeAssistant", () => {
             retain: true,
             qos: 1,
         });
+    });
+
+    it("Should rediscover a device with a changed software build ID after a successful interview", async () => {
+        const device = devices.WSDCGQ11LM;
+        const softwareBuildID = device.softwareBuildID;
+        const configured = device.meta.configured;
+        // Already configured, so the interview doesn't trigger a configure (which would rediscover as well).
+        device.meta.configured = (getZ2MEntity(device) as Device).definition!.version;
+        device.softwareBuildID = "2.0.0";
+
+        try {
+            mockMQTTPublishAsync.mockClear();
+            await mockZHEvents.deviceInterview({device, status: "successful"});
+            await flushPromises();
+            expect(mockMQTTPublishAsync).toHaveBeenCalledWith(
+                "homeassistant/sensor/0x0017880104e45522/temperature/config",
+                expect.stringContaining('"sw_version":"2.0.0"'),
+                {retain: true, qos: 1},
+            );
+
+            // Nothing changed since, so nothing is published again.
+            mockMQTTPublishAsync.mockClear();
+            await mockZHEvents.deviceInterview({device, status: "successful"});
+            await flushPromises();
+            expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith(
+                "homeassistant/sensor/0x0017880104e45522/temperature/config",
+                expect.any(String),
+                expect.any(Object),
+            );
+        } finally {
+            device.softwareBuildID = softwareBuildID;
+            device.meta.configured = configured;
+        }
+    });
+
+    it("Shouldnt rediscover an already discovered device when an interview starts or fails", async () => {
+        const device = devices.WSDCGQ11LM;
+        const softwareBuildID = device.softwareBuildID;
+        const configured = device.meta.configured;
+        device.meta.configured = (getZ2MEntity(device) as Device).definition!.version;
+        device.softwareBuildID = "2.0.0";
+
+        try {
+            mockMQTTPublishAsync.mockClear();
+            await mockZHEvents.deviceInterview({device, status: "started"});
+            await mockZHEvents.deviceInterview({device, status: "failed"});
+            await flushPromises();
+            expect(mockMQTTPublishAsync).not.toHaveBeenCalledWith(
+                "homeassistant/sensor/0x0017880104e45522/temperature/config",
+                expect.any(String),
+                expect.any(Object),
+            );
+        } finally {
+            device.softwareBuildID = softwareBuildID;
+            device.meta.configured = configured;
+        }
     });
 
     it("Shouldnt discover when device leaves", async () => {

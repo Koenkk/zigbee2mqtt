@@ -96,6 +96,7 @@ export type Zigbee2MQTTGroupOptions = {
     friendly_name: string;
     description?: string;
     qos?: 0 | 1 | 2;
+    transition?: number;
 };
 
 export type Zigbee2MQTTSettings = {
