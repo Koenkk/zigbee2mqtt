@@ -102,6 +102,10 @@ describe("Extension: Health", () => {
                     network_address_changes: 0,
                 },
             },
+            event_loop: {
+                cumulative: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+                delta: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+            },
         });
         expect(calls[0][2]).toStrictEqual({retain: true, qos: 1});
 
@@ -140,6 +144,10 @@ describe("Extension: Health", () => {
                     network_address_changes: 0,
                 },
             },
+            event_loop: {
+                cumulative: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+                delta: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+            },
         });
         expect(calls[0][2]).toStrictEqual({retain: true, qos: 1});
     });
@@ -173,6 +181,10 @@ describe("Extension: Health", () => {
                 received: 0,
             },
             devices: {},
+            event_loop: {
+                cumulative: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+                delta: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+            },
         });
         expect(calls[0][2]).toStrictEqual({retain: true, qos: 1});
     });
@@ -208,6 +220,10 @@ describe("Extension: Health", () => {
                     network_address_changes: 0,
                 },
             },
+            event_loop: {
+                cumulative: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+                delta: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+            },
         });
         expect(calls[0][2]).toStrictEqual({retain: true, qos: 1});
     });
@@ -241,6 +257,10 @@ describe("Extension: Health", () => {
                     messages_per_sec: 0,
                     network_address_changes: 1,
                 },
+            },
+            event_loop: {
+                cumulative: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+                delta: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
             },
         });
         expect(calls[0][2]).toStrictEqual({retain: true, qos: 1});
@@ -285,6 +305,10 @@ describe("Extension: Health", () => {
                     network_address_changes: 0,
                 },
             },
+            event_loop: {
+                cumulative: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+                delta: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+            },
         });
         expect(calls[0][2]).toStrictEqual({retain: true, qos: 1});
 
@@ -309,6 +333,10 @@ describe("Extension: Health", () => {
                 received: 0,
             },
             devices: {},
+            event_loop: {
+                cumulative: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+                delta: {active: expect.any(Number), idle: expect.any(Number), utilization: expect.any(Number)},
+            },
         });
         expect(calls[0][2]).toStrictEqual({retain: true, qos: 1});
     });

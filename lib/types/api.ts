@@ -1,3 +1,4 @@
+import type {EventLoopUtilization} from "node:perf_hooks";
 import type * as zigbeeHerdsman from "zigbee-herdsman/dist";
 import type {ZclPayload} from "zigbee-herdsman/dist/adapter/events";
 import type {Eui64} from "zigbee-herdsman/dist/zspec/tstypes";
@@ -443,6 +444,12 @@ export interface Zigbee2MQTTAPI {
                 network_address_changes: number;
             }
         >;
+        /** https://nodejs.org/download/release/latest/docs/api/perf_hooks.html#perf_hookseventlooputilizationutilization1-utilization2 */
+        event_loop: {
+            cumulative: EventLoopUtilization;
+            /** Describes the interval since last sampling */
+            delta: EventLoopUtilization;
+        };
     };
 
     "bridge/devices": Zigbee2MQTTDevice[];
