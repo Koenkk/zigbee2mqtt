@@ -60,7 +60,7 @@
         "zigbee-herdsman": "11.4.3",
         "zigbee-herdsman-converters": "26.148.0",
         "zigbee2mqtt-frontend": "0.9.21",
-        "zigbee2mqtt-windfront": "2.15.6"
+        "zigbee2mqtt-windfront": "2.16.0"
     },
     "devDependencies": {
         "@biomejs/biome": "^2.6.12",
