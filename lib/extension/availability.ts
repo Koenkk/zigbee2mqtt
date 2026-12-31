@@ -326,14 +326,11 @@ export default class Availability extends Extension {
                     logger.debug(`Retrieving state of '${device.name}' after reconnect`);
 
                     const endpoints = device.definition?.endpoint !== undefined ? Object.keys(device.definition.endpoint(device.zh)) : ["default"];
-                    logger.warning(`eps '${endpoints}'`);
                     for (const e of endpoints) {
                         const state_key =
                             e !== "default" && device.definition?.meta?.multiEndpoint && !device.definition.meta.multiEndpointSkip?.includes("state")
                                 ? `state_${e}`
                                 : "state";
-                        logger.warning(`'${state_key}'`);
-                        logger.warning(`ep '${e}'`);
                         // Color and color temperature converters do both, only needs to be called once.
                         for (const item of RETRIEVE_ON_RECONNECT) {
                             if (item.condition && this.state.get(device) && !item.condition(`${this.state.get(device)[state_key]}`)) {
@@ -347,7 +344,6 @@ export default class Availability extends Extension {
                             );
                             const options: KeyValue = device.options;
                             const state = this.state.get(device);
-                            logger.warning(`Read '${state[state_key]}': '${item.keys}' on ep ${e}`);
                             const meta: zhc.Tz.Meta = {
                                 message: state,
                                 // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
