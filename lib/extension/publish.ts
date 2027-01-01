@@ -141,8 +141,7 @@ export default class Publish extends Extension {
         const entityState = this.state.get(re);
         const membersState =
             re instanceof Group
-                ? // biome-ignore lint/style/noNonNullAssertion: TODO: biome migration: might be a bit much assumed here?
-                  Object.fromEntries(re.zh.members.map((e) => [e.deviceIeeeAddress, this.state.get(this.zigbee.resolveEntity(e.deviceIeeeAddress)!)]))
+                ? Object.fromEntries(Array.from(re.membersDevices(), (member) => [member.ieeeAddr, this.state.get(member)]))
                 : undefined;
         const converters = this.getDefinitionConverters(definition);
 
@@ -194,9 +193,15 @@ export default class Publish extends Extension {
             if (re instanceof Device && propertyEndpointMatch) {
                 endpointName = propertyEndpointMatch[2];
                 key = propertyEndpointMatch[1];
-                // biome-ignore lint/style/noNonNullAssertion: endpointName is always matched to an existing endpoint of the device since `propertyEndpointRegex` only contains valid endpoints for this device
-                localTarget = re.endpoint(endpointName)!;
-                endpointOrGroupID = localTarget.ID;
+                const endpoint = re.endpoint(endpointName);
+
+                if (!endpoint) {
+                    logger.error(`No endpoint '${endpointName}' available on '${re.name}'`);
+                    continue;
+                }
+
+                localTarget = endpoint;
+                endpointOrGroupID = endpoint.ID;
             }
 
             if (usedConverters[endpointOrGroupID] === undefined) usedConverters[endpointOrGroupID] = [];
