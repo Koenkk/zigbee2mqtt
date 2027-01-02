@@ -26,6 +26,7 @@ returnDevices.push(
     devices.GLEDOPTO_2ID.ieeeAddr,
     devices.QBKG03LM.ieeeAddr,
     devices.hue_twilight.ieeeAddr,
+    devices.twoEPLight.ieeeAddr,
 );
 
 describe("Extension: Availability", () => {
@@ -320,6 +321,38 @@ describe("Extension: Availability", () => {
         });
         await setTimeAndAdvanceTimers(utils.seconds(3));
         expect(endpoint.read).toHaveBeenCalledTimes(1);
+    });
+
+    it("Should retrieve device state from named endpoints when it reconnects", async () => {
+        const device = controller.zigbee.resolveEntity(devices.twoEPLight.ieeeAddr);
+        assert(device);
+        assert(device.isDevice());
+        controller.state.set(device, {state_1: "OFF"});
+        controller.state.set(device, {state_2: "OFF"});
+
+        //const originalDefinition = device.definition;
+        const endpoint1 = devices.twoEPLight.getEndpoint(1);
+        const endpoint2 = devices.twoEPLight.getEndpoint(2);
+        assert(endpoint1);
+        assert(endpoint2);
+        endpoint1.read.mockClear();
+        endpoint2.read.mockClear();
+
+        await mockZHEvents.deviceAnnounce({device: devices.twoEPLight});
+        await flushPromises();
+        await setTimeAndAdvanceTimers(utils.seconds(1));
+        await mockZHEvents.deviceAnnounce({device: devices.twoEPLight});
+        await flushPromises();
+
+        expect(endpoint1.read).toHaveBeenCalledTimes(0);
+        expect(endpoint2.read).toHaveBeenCalledTimes(0);
+
+        await setTimeAndAdvanceTimers(utils.seconds(2));
+
+        expect(endpoint1.read).toHaveBeenCalledTimes(1);
+        expect(endpoint1.read).toHaveBeenCalledWith("genOnOff", ["onOff"]);
+        expect(endpoint2.read).toHaveBeenCalledTimes(1);
+        expect(endpoint2.read).toHaveBeenCalledWith("genOnOff", ["onOff"]);
     });
 
     it("uses the current endpoint after replacing a device with the same IEEE address", async () => {

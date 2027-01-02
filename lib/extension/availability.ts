@@ -15,10 +15,10 @@ import Extension from "./extension";
  */
 const MAX_TIMEOUT = 2147483647;
 
-const RETRIEVE_ON_RECONNECT: readonly {keys: string[]; condition?: (state: KeyValue) => boolean}[] = [
+const RETRIEVE_ON_RECONNECT: readonly {keys: string[]; condition?: (state: string) => boolean}[] = [
     {keys: ["state"]},
-    {keys: ["brightness"], condition: (state: KeyValue): boolean => state.state === "ON"},
-    {keys: ["color", "color_temp"], condition: (state: KeyValue): boolean => state.state === "ON"},
+    {keys: ["brightness"], condition: (state: string): boolean => state === "ON"},
+    {keys: ["color", "color_temp"], condition: (state: string): boolean => state === "ON"},
 ];
 
 export default class Availability extends Extension {
@@ -325,40 +325,50 @@ export default class Availability extends Extension {
                 debounce(async () => {
                     logger.debug(`Retrieving state of '${device.name}' after reconnect`);
 
-                    // Color and color temperature converters do both, only needs to be called once.
-                    for (const item of RETRIEVE_ON_RECONNECT) {
-                        if (item.condition && this.state.get(device) && !item.condition(this.state.get(device))) {
-                            continue;
-                        }
-
-                        // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
-                        const converter = device.definition!.toZigbee.find((c) => !c.key || c.key.find((k) => item.keys.includes(k)));
-                        const options: KeyValue = device.options;
-                        const state = this.state.get(device);
-                        const meta: zhc.Tz.Meta = {
-                            message: this.state.get(device),
+                    const endpoints = device.definition?.endpoint !== undefined ? Object.keys(device.definition.endpoint(device.zh)) : ["default"];
+                    for (const e of endpoints) {
+                        const state_key =
+                            e !== "default" && device.definition?.meta?.multiEndpoint && !device.definition.meta.multiEndpointSkip?.includes("state")
+                                ? `state_${e}`
+                                : "state";
+                        // Color and color temperature converters do both, only needs to be called once.
+                        for (const item of RETRIEVE_ON_RECONNECT) {
+                            if (item.condition && this.state.get(device) && !item.condition(`${this.state.get(device)[state_key]}`)) {
+                                continue;
+                            }
                             // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
-                            mapped: device.definition!,
-                            endpoint_name: undefined,
-                            options,
-                            state,
-                            device: device.zh,
-                            /* v8 ignore start */
-                            deviceExposesChanged: (): void => this.eventBus.emitExposesAndDevicesChanged(device),
-                            /* v8 ignore stop */
-                            /* v8 ignore next */
-                            publish: (payload: KeyValue) => this.publishEntityState(device, payload),
-                        };
+                            const converter = device.definition!.toZigbee.find(
+                                (c) =>
+                                    !c.key ||
+                                    (c.key.find((k) => item.keys.includes(k)) && (e === "default" || !c.endpoints || c.endpoints?.includes(e))),
+                            );
+                            const options: KeyValue = device.options;
+                            const state = this.state.get(device);
+                            const meta: zhc.Tz.Meta = {
+                                message: state,
+                                // biome-ignore lint/style/noNonNullAssertion: doesn't change once valid
+                                mapped: device.definition!,
+                                endpoint_name: e !== "default" ? e : undefined,
+                                options,
+                                state,
+                                device: device.zh,
+                                /* v8 ignore start */
+                                deviceExposesChanged: (): void => this.eventBus.emitExposesAndDevicesChanged(device),
+                                /* v8 ignore stop */
+                                /* v8 ignore next */
+                                publish: (payload: KeyValue) => this.publishEntityState(device, payload),
+                            };
 
-                        try {
-                            const endpoint = device.endpoint();
-                            assert(endpoint);
-                            await converter?.convertGet?.(endpoint, item.keys[0], meta);
-                        } catch (error) {
-                            logger.error(`Failed to read state of '${device.name}' after reconnect (${(error as Error).message})`);
+                            try {
+                                const endpoint = device.endpoint(e);
+                                assert(endpoint);
+                                await converter?.convertGet?.(endpoint, item.keys[0], meta);
+                            } catch (error) {
+                                logger.error(`Failed to read state of '${device.name}' after reconnect (${(error as Error).message})`);
+                            }
+
+                            await utils.sleep(0.25);
                         }
-
-                        await utils.sleep(0.25);
                     }
                 }, utils.seconds(2)),
             );
