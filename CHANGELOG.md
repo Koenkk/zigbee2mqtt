@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.15.1](https://github.com/Koenkk/zigbee2mqtt/compare/2.15.0...2.15.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ignore:** update zigbee-herdsman to 11.4.4 ([#34191](https://github.com/Koenkk/zigbee2mqtt/issues/34191)) ([201c794](https://github.com/Koenkk/zigbee2mqtt/commit/201c79460a8490a5e235d0ef60a713e14d89a8b6))
+* **ignore:** update zigbee-herdsman-converters to 26.150.0 ([#34189](https://github.com/Koenkk/zigbee2mqtt/issues/34189)) ([921cdbd](https://github.com/Koenkk/zigbee2mqtt/commit/921cdbddf228acb82d6a2c77fecd836caa1d00f7))
+
 ## [2.15.0](https://github.com/Koenkk/zigbee2mqtt/compare/2.14.4...2.15.0) (2026-12-31)
 
 
