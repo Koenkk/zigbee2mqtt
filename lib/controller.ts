@@ -448,6 +448,15 @@ export class Controller {
             message.linkquality = entity.zh.linkquality;
         }
 
+        // Add the device that delivered the last message to the coordinator.
+        if (entity.isDevice() && entity.zh.lastHopAddress !== undefined) {
+            const lastHop = this.zigbee.deviceByNetworkAddress(entity.zh.lastHopAddress);
+
+            if (lastHop) {
+                message.last_hop = lastHop.ieeeAddr;
+            }
+        }
+
         for (const extension of this.extensions) {
             extension.adjustMessageBeforePublish?.(entity, message);
         }

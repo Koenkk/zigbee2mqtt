@@ -223,7 +223,8 @@ export class Frontend extends Extension {
         }
 
         for (const device of this.zigbee.devicesIterator(utils.deviceNotCoordinator)) {
-            const payload = this.state.get(device);
+            // a copy, so that the values added here do not end up in the state cache
+            const payload = {...this.state.get(device)};
             const lastSeen = settings.get().advanced.last_seen;
 
             if (lastSeen !== "disable") {
@@ -232,6 +233,14 @@ export class Frontend extends Extension {
 
             if (device.zh.linkquality !== undefined) {
                 payload.linkquality = device.zh.linkquality;
+            }
+
+            if (device.zh.lastHopAddress !== undefined) {
+                const lastHop = this.zigbee.deviceByNetworkAddress(device.zh.lastHopAddress);
+
+                if (lastHop) {
+                    payload.last_hop = lastHop.ieeeAddr;
+                }
             }
 
             ws.send(stringify({topic: device.name, payload}));
