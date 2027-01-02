@@ -9,11 +9,8 @@ jobs:
     merge-master-to-dev:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v7
-            - uses: devmasx/merge-branch@master
-              with:
-                  type: now
-                  head_to_merge: master
-                  target_branch: dev
-                  message: "chore: merge master to dev"
-                  github_token: ${{ secrets.GH_TOKEN }}
+            - name: Merge master -> dev
+              run: |
+                  gh api "repos/$GITHUB_REPOSITORY/merges" -f base=dev -f head=master -f commit_message="chore: merge master to dev"
+              env:
+                  GH_TOKEN: ${{ secrets.GH_TOKEN }}
