@@ -58,6 +58,13 @@ export default class EventBus {
         this.emitter.setMaxListeners(100);
     }
 
+    public clearStats() {
+        this.stats.devices.clear();
+
+        this.stats.mqtt.published = 0;
+        this.stats.mqtt.received = 0;
+    }
+
     public emitAdapterDisconnected(): void {
         this.emitter.emit("adapterDisconnected");
     }

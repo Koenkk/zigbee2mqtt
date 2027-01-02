@@ -1,4 +1,5 @@
 import * as os from "node:os";
+import {performance} from "node:perf_hooks";
 import * as process from "node:process";
 import type {Zigbee2MQTTAPI} from "../types/api";
 import * as settings from "../util/settings";
@@ -11,26 +12,30 @@ const round2 = (n: number): number => Math.round(n * 100.0) / 100.0;
 const round4 = (n: number): number => Math.round(n * 10000.0) / 10000.0;
 
 export default class Health extends Extension {
-    #checkTimer: NodeJS.Timeout | undefined;
+    private checkTimer: NodeJS.Timeout | undefined;
+    // TODO: change to direct call once node req >=24
+    // https://nodejs.org/api/perf_hooks.html#perf_hookseventlooputilizationutilization1-utilization2
+    private eventLoopUtilization = performance.eventLoopUtilization();
 
     override async start(): Promise<void> {
         await super.start();
 
-        this.#checkTimer = setInterval(this.#checkHealth.bind(this), utils.minutes(settings.get().health.interval)).unref();
+        this.checkTimer = setInterval(this.checkHealth.bind(this), utils.minutes(settings.get().health.interval)).unref();
     }
 
     override async stop(): Promise<void> {
-        clearInterval(this.#checkTimer);
+        clearInterval(this.checkTimer);
         await super.stop();
     }
 
     clearStats(): void {
-        this.eventBus.stats.devices.clear();
-        this.eventBus.stats.mqtt.published = 0;
-        this.eventBus.stats.mqtt.received = 0;
+        this.eventBus.clearStats();
     }
 
-    async #checkHealth(): Promise<void> {
+    private async checkHealth(): Promise<void> {
+        const currentElu = performance.eventLoopUtilization();
+        const deltaElu = performance.eventLoopUtilization(currentElu, this.eventLoopUtilization);
+        this.eventLoopUtilization = currentElu;
         const sysMemTotalKb = os.totalmem() / 1024;
         const sysMemFreeKb = os.freemem() / 1024;
         const sysMemUsedKb = sysMemTotalKb - sysMemFreeKb;
@@ -49,6 +54,10 @@ export default class Health extends Extension {
             },
             mqtt: {...this.mqtt.stats, ...this.eventBus.stats.mqtt},
             devices: {},
+            event_loop: {
+                cumulative: this.eventLoopUtilization,
+                delta: deltaElu,
+            },
         };
 
         for (const [ieeeAddr, device] of this.eventBus.stats.devices) {
